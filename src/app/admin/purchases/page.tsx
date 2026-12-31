@@ -1,3 +1,4 @@
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { Truck } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
 import { MetricCard } from "@/components/workspace/metric-card";
@@ -67,7 +68,8 @@ export default async function Purchases({ searchParams }: { searchParams?: Table
 
   return (
     <>
-      <SectionHeader eyebrow="Purchases" title="Supplier purchase and stock intake" description="Track purchase orders, receiving status, payables and stock intake with protected reversals." />
+      <SectionHeader title="Purchases" description="Record stock bought from a supplier." />
+      <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Purchases"
@@ -97,9 +99,10 @@ export default async function Purchases({ searchParams }: { searchParams?: Table
         <MetricCard icon={Truck} title="Purchased value" value={money(total)} tone="violet" />
         <MetricCard icon={Truck} title="Open payable" value={money(due)} tone="rose" />
       </div>
+      </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Purchase records"
+          title="Purchases"
           description="Create one-line stock intakes, update payable state and cancel received purchases with stock reversal."
           endpoint="/api/purchases"
           rows={purchases}

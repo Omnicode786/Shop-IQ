@@ -1,3 +1,4 @@
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { Settings as SettingsIcon } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
 import { MetricCard } from "@/components/workspace/metric-card";
@@ -13,7 +14,8 @@ export default async function Settings() {
   const shop = toPlain(user!.shop);
   return (
     <>
-      <SectionHeader eyebrow="Settings" title="Shop configuration" description="Manage workspace identity, location, contact details and currency." />
+      <SectionHeader title="Business settings" description="Update your details and preferences." />
+      <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Settings"
@@ -41,6 +43,7 @@ export default async function Settings() {
       <div className="mt-6">
         <MetricCard icon={SettingsIcon} title="Workspace" value={shop.name} helper={`${shop.city} - ${shop.currency}`} />
       </div>
+      </WorkSummary>
       <div className="mt-6">
         <SettingsTabs
           profilePanel={

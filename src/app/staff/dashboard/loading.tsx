@@ -1,5 +1,1 @@
-import { StaffDashboardSkeleton } from "@/components/workspace/skeletons";
-
-export default function Loading() {
-  return <StaffDashboardSkeleton />;
-}
+export { HomeSkeleton as default } from "@/components/workspace/home-skeleton";

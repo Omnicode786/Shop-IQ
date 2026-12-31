@@ -102,7 +102,8 @@ function defaultForm(fields: Field[], row?: any) {
 }
 
 function normalizeBlank(field: Field, mode: "create" | "edit") {
-  if (field.type === "number") return mode === "edit" ? undefined : 0;
+  // Omit blank optional numbers so server defaults (pack size, reorder levels) remain authoritative.
+  if (field.type === "number") return undefined;
   if (field.type === "password") return undefined;
   if (field.type === "select" && field.key.endsWith("Id")) return mode === "edit" ? null : undefined;
   if (field.type === "select") return undefined;
@@ -482,6 +483,7 @@ export function CrudManager({
   const [isPending, startTransition] = useTransition();
   const serverPaged = Boolean(pagination);
   const [mode, setMode] = useState<"closed" | "create" | "edit">("closed");
+  const [showOptional, setShowOptional] = useState(false);
   const [activeRow, setActiveRow] = useState<any>(null);
   const [detailRow, setDetailRow] = useState<any>(null);
   const [deleteRow, setDeleteRow] = useState<any>(null);
@@ -509,6 +511,10 @@ export function CrudManager({
   }, [endpoint, fields, form.invoiceId, mode]);
   const singleCardMode = displayMode === "single-card";
   const activeFields = useMemo(() => fields.filter((field) => (mode === "edit" ? !field.hideOnEdit : !field.hideOnCreate)), [fields, mode]);
+  // Keep required fields visible. Secondary identifiers and logistics remain editable on demand.
+  const quickProduct = endpoint === "/api/products" && mode === "create";
+  const basicProductKeys = new Set(["name", "salePrice", "costPrice", "stockQty", "unit"]);
+  const visibleFormFields = quickProduct && !showOptional ? activeFields.filter(f => f.required || basicProductKeys.has(f.key)) : activeFields;
   const detailList = useMemo(() => detailRow ? detailItems(detailRow, fields, columns) : [], [columns, detailRow, fields]);
   const hasActionColumn = canViewDetails || canUpdate || canDelete;
   const derivedStatusKey = useMemo(() => {
@@ -683,6 +689,7 @@ export function CrudManager({
     setForm(defaultForm(fields));
     setMessage(null);
     setFieldErrors({});
+    setShowOptional(false);
     setMode("create");
   }
 
@@ -696,6 +703,7 @@ export function CrudManager({
     setForm(defaultForm(fields, row));
     setMessage(null);
     setFieldErrors({});
+    setShowOptional(true);
     setMode("edit");
   }
 
@@ -764,6 +772,7 @@ export function CrudManager({
     if (mode === "closed") return;
     const validationErrors = validateForm(activeFields, form, mode, endpoint, submitShape);
     if (Object.keys(validationErrors).length) {
+      setShowOptional(true);
       setFieldErrors(validationErrors);
       setMessage("Please fix the highlighted fields before saving.");
       toast.warning("Please fix the highlighted fields before saving.");
@@ -1013,7 +1022,7 @@ export function CrudManager({
                   <div className="crud-modal-heading">
                     <div className="min-w-0">
                       <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{mode === "edit" ? `Update ${rowLabel(activeRow)}` : createLabel}</p>
-                      <p className="mt-1 text-sm leading-6 text-muted-foreground">Only the fields needed for this action are shown here.</p>
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{quickProduct ? "Start with the item, prices and quantity." : "Fill in the required fields."}</p>
                     </div>
                     <Button type="button" variant="outline" size="icon" onClick={closeDialog} title="Close form">
                       <X className="size-4" />
@@ -1022,7 +1031,7 @@ export function CrudManager({
                   {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
                   <div className="crud-modal-body">
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {activeFields.map((field) => {
+                      {visibleFormFields.map((field) => {
                         const error = fieldErrors[field.key];
                         const min = field.min ?? (isNonNegativeNumberField(field) ? 0 : undefined);
                         const fieldLockedByInvoice = endpoint.includes("/payments") && field.key === "customerId" && Boolean(form.invoiceId);
@@ -1110,6 +1119,7 @@ export function CrudManager({
                         );
                       })}
                     </div>
+                    {quickProduct ? <button type="button" className="mt-4 min-h-11 text-sm font-semibold text-primary underline underline-offset-4" aria-expanded={showOptional} onClick={() => setShowOptional(value => !value)}>{showOptional ? "Hide extra fields" : "Barcode, supplier and more"}</button> : null}
                     {selectedPaymentInvoice ? <PaymentInvoiceContext meta={selectedPaymentInvoice} /> : null}
                   </div>
                   <div className="crud-modal-footer">

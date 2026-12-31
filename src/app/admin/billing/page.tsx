@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { workspacePath } from "@/lib/workspace";
+import { karachiWorkday } from "@/lib/local-workday";
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { ReceiptText } from "lucide-react";
 import { BillingFlow } from "@/components/workspace/billing-flow";
 import { CrudManager } from "@/components/workspace/crud-manager";
@@ -34,6 +38,8 @@ export default async function Billing({ searchParams }: { searchParams?: TableSe
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
   const invoiceFilters: any[] = [];
+  const todayOnly = searchParams?.period === "today";
+  if (todayOnly) invoiceFilters.push({invoiceDate:karachiWorkday(), status:{notIn:["DRAFT","CANCELLED"]}, ...(user?.role === "STAFF" ? {createdById:user.id} : {})});
   if (table.query) {
     invoiceFilters.push({
       OR: [
@@ -91,11 +97,9 @@ export default async function Billing({ searchParams }: { searchParams?: TableSe
 
   return (
     <>
-      <SectionHeader
-        eyebrow="Billing"
-        title="Invoice and sales workspace"
-        description="Create sales invoices, attach customers, settle payment states and cancel records with stock reversal when authorized."
-      />
+      <SectionHeader title="Bills" description="Create a bill or find a previous sale." />
+      {todayOnly && <p className="sq-notice">Showing today’s bills. <Link className="font-semibold underline" href={workspacePath(user?.role,"billing")}>Show all bills</Link></p>}
+      <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Billing"
@@ -125,9 +129,10 @@ export default async function Billing({ searchParams }: { searchParams?: TableSe
         <MetricCard icon={ReceiptText} title="Gross billed" value={money(total)} tone="emerald" />
         <MetricCard icon={ReceiptText} title="Open due" value={money(due)} tone="amber" />
       </div>
+      </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Sales invoices"
+          title="Invoices"
           description="Create invoices from one product line, then update payment/status details. Cancelling an invoice reverses stock and open dues."
           endpoint="/api/invoices"
           rows={invoices}

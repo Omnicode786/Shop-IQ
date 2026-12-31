@@ -1,3 +1,4 @@
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { Truck, WalletCards } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
 import { MetricCard } from "@/components/workspace/metric-card";
@@ -58,7 +59,8 @@ export default async function Suppliers({ searchParams }: { searchParams?: Table
 
   return (
     <>
-      <SectionHeader eyebrow="Suppliers" title="Supplier payable and reliability cockpit" description="Monitor supplier balances, purchases, payables and reliability signals." />
+      <SectionHeader title="Suppliers" description="Find a supplier or check what you owe." />
+      <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Suppliers"
@@ -87,9 +89,10 @@ export default async function Suppliers({ searchParams }: { searchParams?: Table
         <MetricCard icon={Truck} title="Suppliers" value={supplierCount} />
         <MetricCard icon={WalletCards} title="Payables" value={money(dues)} tone="rose" />
       </div>
+      </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Supplier ledger"
+          title="Supplier accounts"
           description="Admins and managers can create, edit and remove unused supplier records. Staff keep read-only visibility."
           endpoint="/api/suppliers"
           rows={suppliers}

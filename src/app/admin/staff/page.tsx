@@ -1,3 +1,4 @@
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { UserCog } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
 import { MetricCard } from "@/components/workspace/metric-card";
@@ -48,7 +49,8 @@ export default async function StaffPage({ searchParams }: { searchParams?: Table
 
   return (
     <>
-      <SectionHeader eyebrow="Team" title="Staff and shop access" description="Add team members, assign roles, reset access and suspend accounts without exposing password hashes." />
+      <SectionHeader title="Team" description="Add people and manage their access." />
+      <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Team"
@@ -76,9 +78,10 @@ export default async function StaffPage({ searchParams }: { searchParams?: Table
       <div className="mt-6">
         <MetricCard icon={UserCog} title="Team members" value={totalMembers} />
       </div>
+      </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Team access"
+          title="Team members"
           description="Admins can manage all roles. Managers can add and maintain staff accounts."
           endpoint="/api/staff"
           rows={staff}

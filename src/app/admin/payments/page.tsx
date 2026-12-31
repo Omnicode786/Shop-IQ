@@ -1,3 +1,4 @@
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { CreditCard } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
 import { MetricCard } from "@/components/workspace/metric-card";
@@ -136,7 +137,8 @@ export default async function Payments({ searchParams }: { searchParams?: TableS
 
   return (
     <>
-      <SectionHeader eyebrow="Payments" title="Payment movement timeline" description="Track customer receipts, supplier payouts, payment modes and references with balance-safe edits." />
+      <SectionHeader title="Payments" description="Record money received or paid." />
+      <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Payments"
@@ -165,9 +167,10 @@ export default async function Payments({ searchParams }: { searchParams?: TableS
         {canSupplierPayout ? <MetricCard icon={CreditCard} title="Outgoing" value={money(outgoing)} tone="rose" /> : null}
         <MetricCard icon={CreditCard} title="Total Records" value={paymentsTotal} tone="violet" />
       </div>
+      </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Payment records"
+          title="Payment history"
           description="Record customer receipts and supplier payouts with invoice or purchase links."
           endpoint="/api/payments"
           rows={payments}

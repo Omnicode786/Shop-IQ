@@ -1,60 +1,39 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Bell, LogOut, Search } from "lucide-react";
 import { useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Languages, LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
+import type { BusinessType } from "@/lib/business-types";
+import { BUSINESS_CARDS } from "@/lib/workspace-display";
+import { useDisplayLanguage } from "./display-language";
+import { WorkspaceIcon } from "./workspace-icons";
 import { toast } from "@/lib/toast";
-import { isAdminRole } from "@/lib/workspace";
-
-export function Topbar({ user }: { user: { name: string; role: string } | null }) {
-  const displayUser = user || { name: "ShopIQ user", role: "USER" };
-  const canViewReports = isAdminRole(displayUser.role);
-  const [loggingOut, setLoggingOut] = useState(false);
+export function Topbar({ role, name, root, kind }: { role: string; name: string; root: string; kind: BusinessType | null }) {
+  const { t, language, toggle } = useDisplayLanguage();
   const router = useRouter();
-
+  const [busy, setBusy] = useState(false);
   async function logout() {
-    setLoggingOut(true);
+    if (busy) return;
+    setBusy(true);
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", cache: "no-store" });
-      if (!response.ok) toast.warning("Logout request had a problem, returning to login.");
+      const r = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      if (!r.ok) throw new Error("logout");
+      router.replace("/login"); router.refresh();
     } catch {
-      toast.warning("Logout request had a problem, returning to login.");
-    } finally {
-      router.replace("/login");
-      router.refresh();
+      toast.error(t("Could not sign out. Try again.", "Sign out nahin hua. Dobara karein.")); setBusy(false);
     }
   }
-
-  return (
-    <header className="app-topbar sticky top-0 z-40 shrink-0 px-3 py-2 sm:px-5 lg:px-8">
-      <div className="topbar-shell mx-auto flex h-14 w-full max-w-[1440px] min-w-0 items-center gap-2.5 px-3 sm:gap-3 sm:px-4">
-        <div className="topbar-search relative hidden max-w-xl flex-1 md:block">
-          <Search className="topbar-search-icon pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="topbar-search-input h-10 pl-10 shadow-none" placeholder="Search inventory, bills, customers, suppliers..." />
-        </div>
-        <div className="topbar-actions ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-          {canViewReports ? (
-            <Button variant="outline" size="icon" asChild className="shrink-0">
-              <Link href="/admin/reports" title="Reports">
-                <Bell className="size-4" />
-              </Link>
-            </Button>
-          ) : null}
-          <div className="topbar-user-pill flex min-w-0 items-center gap-2.5 rounded-2xl px-2.5 py-1.5 transition-colors duration-300">
-            <Avatar name={displayUser.name} className="size-8 text-xs" />
-            <div className="hidden min-w-0 sm:block">
-              <p className="truncate text-sm font-medium">{displayUser.name}</p>
-              <p className="text-xs capitalize text-muted-foreground">{displayUser.role.toLowerCase()}</p>
-            </div>
-          </div>
-          <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={logout} disabled={loggingOut} title="Logout">
-            <LogOut className="size-4" />
-          </Button>
-        </div>
-      </div>
-    </header>
-  );
+  const card = kind && BUSINESS_CARDS[kind];
+  return <header className="sq-top">
+    <Link className="sq-shop-link" href={root+"dashboard"}><span className="sq-shop-mark"><WorkspaceIcon name={card?.icon || "retail"} size={18} /></span>
+      <span className="sq-shop-copy"><b>{name}</b><small>{card ? t(card.label,card.urdu) : t("Shop workspace","Dukaan")}</small></span></Link>
+    <div className="sq-tools">
+      <button className="sq-language" type="button" onClick={toggle} title="Change navigation language" aria-label={t("Navigation language: English. Switch to Roman Urdu","Navigation ki zaban: Roman Urdu. English karein")}>
+        <Languages size={17} aria-hidden="true"/><span>{language === "en" ? "Roman Urdu" : "English"}</span>
+      </button>
+      <Link className="sq-settings" href={root+"settings"} title={t("Settings","Settings")} aria-label={t("Settings","Settings")}><WorkspaceIcon name="settings" size={19}/></Link>
+      <button type="button" aria-label={t("Sign out","Sign out karein")} title={t("Sign out","Sign out karein")} onClick={logout} disabled={busy}><LogOut size={18} aria-hidden="true"/></button>
+    </div>
+  </header>;
 }
+

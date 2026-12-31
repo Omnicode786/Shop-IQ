@@ -13,6 +13,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 400 });
     }
     await createSession({ sub: user.id, shopId: user.shopId, role: user.role, name: user.name, email: user.email });
-    return NextResponse.json({ ok: true, redirectTo: dashboardForRole(user.role) });
+    return NextResponse.json({ ok: true, needsSetup: user.role === "ADMIN" && !user.shop.businessType, redirectTo: dashboardForRole(user.role) });
   } catch (error) { return apiError(error, "Unable to login right now."); }
 }

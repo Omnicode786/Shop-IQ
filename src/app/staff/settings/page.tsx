@@ -1,3 +1,4 @@
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { Palette, Settings as SettingsIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +18,7 @@ export default async function StaffSettings() {
         action={<Badge variant="secondary">Personal</Badge>}
       />
 
+      <WorkSummary>
       <div className="module-command-grid">
         <Card>
           <CardContent className="flex items-center gap-4 p-5">
@@ -46,6 +48,7 @@ export default async function StaffSettings() {
         </Card>
       </div>
 
+      </WorkSummary>
       <div className="mt-6">
         <AppearanceSettingsPanel />
       </div>

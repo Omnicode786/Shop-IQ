@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { toast } from "@/lib/toast";
 
 export function SignupForm() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const router = useRouter();
   const [form, setForm] = useState({ shopName: "", name: "", email: "", password: "" }); const [loading, setLoading] = useState(false); const [error, setError] = useState("");
   async function submit(e: React.FormEvent) {
@@ -18,7 +20,7 @@ export function SignupForm() {
       const data = await res.json().catch(()=>({}));
       if (!res.ok) throw new Error(data.error || "Signup failed");
       toast.success("Workspace created successfully.");
-      router.push(data.redirectTo || "/admin/dashboard");
+      router.push("/admin/setup");
       router.refresh();
     } catch (err: any) {
       const errorMessage = err?.message || "Signup failed";
@@ -28,5 +30,5 @@ export function SignupForm() {
       setLoading(false);
     }
   }
-  return <Card className="w-full max-w-md"><CardContent className="p-6"><form onSubmit={submit} className="space-y-4"><div><p className="text-xl font-semibold">Create your ShopIQ workspace</p><p className="mt-1 text-sm text-muted-foreground">Start with a secure shop owner account.</p></div>{error ? <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div> : null}<Input value={form.shopName} onChange={e=>setForm({...form, shopName:e.target.value})} placeholder="Shop name" required/><Input value={form.name} onChange={e=>setForm({...form, name:e.target.value})} placeholder="Your name" required/><Input type="email" value={form.email} onChange={e=>setForm({...form, email:e.target.value})} placeholder="Email" required/><Input type="password" value={form.password} onChange={e=>setForm({...form, password:e.target.value})} placeholder="Password" required/><Button className="w-full" disabled={loading}>{loading ? "Creating..." : "Create workspace"}</Button></form></CardContent></Card>;
+  return <Card className="w-full max-w-md"><CardContent className="p-6"><form onSubmit={submit} className="space-y-4"><div><h1 className="text-2xl font-semibold tracking-tight">Create your account</h1><p className="mt-1 text-sm text-muted-foreground">Next you will choose your business type.</p></div>{error ? <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div> : null}<Input value={form.shopName} onChange={e=>setForm({...form, shopName:e.target.value})} aria-label="Business name" autoComplete="organization" placeholder="Business name" required/><Input value={form.name} onChange={e=>setForm({...form, name:e.target.value})} aria-label="Your name" autoComplete="name" placeholder="Your name" required/><Input type="email" value={form.email} onChange={e=>setForm({...form, email:e.target.value})} aria-label="Email" autoComplete="email" placeholder="Email" required/><Input type="password" value={form.password} onChange={e=>setForm({...form, password:e.target.value})} aria-label="Password (at least 8 characters)" autoComplete="new-password" minLength={8} placeholder="Password (at least 8 characters)" required/><Button className="w-full" disabled={loading || !ready}>{loading ? "Creating..." : "Create workspace"}</Button><noscript>Turn on JavaScript to sign in securely.</noscript></form></CardContent></Card>;
 }

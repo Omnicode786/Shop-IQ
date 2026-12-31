@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { workspacePath } from "@/lib/workspace";
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { AlertTriangle, Boxes, Package } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
 import { MetricCard } from "@/components/workspace/metric-card";
@@ -17,6 +20,8 @@ export default async function ProductsPage({ searchParams }: { searchParams?: Ta
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
   const productFilters: any[] = [];
+  const onlyLow = searchParams?.stock === "low";
+  if (onlyLow) productFilters.push({status:"ACTIVE", stockQty:{lte:prisma.product.fields.reorderLevel}});
   if (table.query) {
     productFilters.push({
       OR: [
@@ -62,7 +67,9 @@ export default async function ProductsPage({ searchParams }: { searchParams?: Ta
   const low = activeProducts.filter((product: any) => product.stockQty <= product.reorderLevel);
   return (
     <>
-      <SectionHeader eyebrow="Inventory" title="Product and stock intelligence" description="Manage SKUs, pricing, stock risk, reorder levels and inventory value from one role-aware workspace." />
+      <SectionHeader title="Stock" description="Add an item or check how much is left." />
+      {onlyLow && <p className="sq-notice">Showing low stock only. <Link className="font-semibold underline" href={workspacePath(user?.role,"products")}>Show all stock</Link></p>}
+      <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Inventory"
@@ -92,9 +99,10 @@ export default async function ProductsPage({ searchParams }: { searchParams?: Ta
         <MetricCard icon={Boxes} title="Inventory value" value={money(value)} tone="violet" />
         <MetricCard icon={AlertTriangle} title="Low stock" value={low.length} tone="amber" />
       </div>
+      </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Inventory master"
+          title="Your products"
           description="Create, edit, archive and review product records. Stock edits create adjustment movements automatically."
           endpoint="/api/products"
           rows={products}

@@ -1,3 +1,4 @@
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { BarChart3, Package, WalletCards } from "lucide-react";
 import { DataTable } from "@/components/workspace/data-table";
 import { MetricCard } from "@/components/workspace/metric-card";
@@ -20,10 +21,11 @@ export default async function Reports() {
     <>
       <SectionHeader
         eyebrow="Reports"
-        title="Business intelligence reports"
-        description="Charts for product velocity, inventory value, stock risk, customer dues and supplier pressure."
+        title="Business reports"
+        description="Sales, stock and balances."
         action={<ReportExportButton />}
       />
+      <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Reports"
@@ -48,6 +50,7 @@ export default async function Reports() {
           ]}
         />
       </div>
+      </WorkSummary>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         <MetricCard icon={BarChart3} title="Revenue" value={money(snapshot.metrics.monthlyRevenue)} helper={snapshot.metrics.revenueWindowLabel} tone="emerald" />
         <MetricCard icon={Package} title="Inventory" value={money(snapshot.metrics.inventoryValue)} tone="violet" />

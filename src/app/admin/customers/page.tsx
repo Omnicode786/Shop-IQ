@@ -1,3 +1,4 @@
+import { WorkSummary } from "@/components/workspace/work-summary";
 import { Users, WalletCards } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
 import { MetricCard } from "@/components/workspace/metric-card";
@@ -56,7 +57,8 @@ export default async function Customers({ searchParams }: { searchParams?: Table
 
   return (
     <>
-      <SectionHeader eyebrow="Customers" title="Customer ledger and loyalty workspace" description="Track balances, contact details, credit limits and payment behavior with role-based actions." />
+      <SectionHeader title="Customers" description="Find a customer or check their balance." />
+      <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Customers"
@@ -85,6 +87,7 @@ export default async function Customers({ searchParams }: { searchParams?: Table
         <MetricCard icon={Users} title="Customers" value={customerCount} />
         <MetricCard icon={WalletCards} title="Outstanding receivables" value={money(dues)} tone="amber" />
       </div>
+      </WorkSummary>
       <div className="mt-6">
         <CrudManager
           title="Customer accounts"
