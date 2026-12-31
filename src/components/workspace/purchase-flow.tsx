@@ -263,7 +263,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
               </div>
               {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
               <div className="crud-modal-body">
-                <label className="crud-field mb-3"><span className="crud-field-label">What happened?</span><select className="form-select" value={delivery} onChange={e=>setDelivery(e.target.value as typeof delivery)}><option value="RECEIVED">All goods arrived</option><option value="ORDERED">Place order · nothing arrived</option><option value="PARTIAL">Part of the order arrived</option></select></label>
+                <label className="crud-field mb-3"><span className="crud-field-label">What happened?</span><select aria-label="What happened?" className="form-select" value={delivery} onChange={e=>setDelivery(e.target.value as typeof delivery)}><option value="RECEIVED">All goods arrived</option><option value="ORDERED">Place order · nothing arrived</option><option value="PARTIAL">Part of the order arrived</option></select></label>
                 <div className="billing-flow-steps">
                   <section className="billing-flow-section">
                     <div className="billing-flow-section-title">
@@ -292,7 +292,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
                     ) : (
                       <label className="crud-field">
                         <span className="crud-field-label">Supplier</span>
-                        <select className="form-select" value={form.supplierId} onChange={(event) => update("supplierId", event.target.value)}>
+                        <select aria-label="Supplier" className="form-select" value={form.supplierId} onChange={(event) => update("supplierId", event.target.value)}>
                           <option value="">Select supplier</option>
                           {suppliers.map((supplier) => (
                             <option key={supplier.id} value={supplier.id}>{supplier.name}{supplier.phone ? ` - ${supplier.phone}` : ""}</option>
@@ -316,7 +316,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
                     <div className="grid gap-3 sm:grid-cols-[1.4fr_0.6fr_0.7fr]">
                       <label className="crud-field">
                         <span className="crud-field-label">Product <i aria-hidden="true">*</i></span>
-                        <select className="form-select" value={form.productId} onChange={(event) => update("productId", event.target.value)}>
+                        <select aria-label="Product" className="form-select" value={form.productId} onChange={(event) => update("productId", event.target.value)}>
                           <option value="">Choose product</option>
                           {products.map((product) => (
                             <option key={product.id} value={product.id}>{product.name}</option>
