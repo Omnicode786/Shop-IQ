@@ -24,11 +24,13 @@
     "date-fns": "^3.6.0",
     "framer-motion": "^11.2.10",
     "jose": "^5.4.0",
+    "jsbarcode": "^3.12.3",
     "lucide-react": "^0.400.0",
     "mammoth": "^1.8.0",
     "next": "^14.2.5",
     "pdf-lib": "^1.17.1",
     "pdf-parse": "^1.1.1",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^18.3.1",
@@ -38,7 +40,9 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/jsbarcode": "^3.11.4",
     "@types/node": "^20.14.10",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.19",
