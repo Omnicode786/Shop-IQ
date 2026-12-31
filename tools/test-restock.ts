@@ -1,0 +1,2 @@
+import assert from "node:assert/strict";import {test} from "node:test";import {restockSuggestion} from "../src/lib/restock";
+test("Incoming stock is counted, whole packs rounded, empty automatic orders avoided",()=>{assert.equal(restockSuggestion(2,5,10,0),13);assert.equal(restockSuggestion(2,5,10,4),0);assert.equal(restockSuggestion(2,5,10,0,6),18);assert.equal(restockSuggestion(0,0,0,0),1);});
