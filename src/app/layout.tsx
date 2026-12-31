@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { ThemeProvider, THEME_STORAGE_KEY, UI_MODE_STORAGE_KEY, SHADCN_THEME_STORAGE_KEY } from "@/components/theme-provider";
+import { ThemeProvider } from "@/components/theme-provider";
+import { THEME_STORAGE_KEY, UI_MODE_STORAGE_KEY, SHADCN_THEME_STORAGE_KEY } from "@/lib/theme-keys";
 import { ToastProvider } from "@/components/ui/toast-provider";
 
 export const metadata: Metadata = {

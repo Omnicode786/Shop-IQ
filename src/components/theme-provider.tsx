@@ -20,9 +20,7 @@ export type ShadcnThemePreset =
   | "tweakcn-claymorphism"
   | "tweakcn-brutalist";
 
-const THEME_STORAGE_KEY = "shopiq-theme";
-const UI_MODE_STORAGE_KEY = "shopiq-ui-mode";
-const SHADCN_THEME_STORAGE_KEY = "shopiq-shadcn-theme";
+import { THEME_STORAGE_KEY, UI_MODE_STORAGE_KEY, SHADCN_THEME_STORAGE_KEY } from "@/lib/theme-keys";
 const THEME_MEDIA_QUERY = "(prefers-color-scheme: dark)";
 
 export const SHADCN_THEME_PRESETS: Array<{

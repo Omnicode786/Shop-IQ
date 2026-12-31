@@ -7,7 +7,8 @@ import {prisma} from "@/lib/prisma";
 import {restockSuggestion} from "@/lib/restock";
 export const dynamic="force-dynamic";
 type Row={id:string;name:string;unit:string;stockQty:number;reorderLevel:number;reorderQuantity:number;packSize:number|null;supplier:string|null;onOrder:number};
-export default async function RestockPage({searchParams}:{searchParams?:{page?:string}}){
+export default async function RestockPage({searchParams: pendingParams}:{searchParams?:Promise<{page?:string}>}){
+ const searchParams=await pendingParams;
  const u=await getCurrentUser();if(!u)redirect("/login");if(u.role==="STAFF")redirect("/staff/dashboard");
  const page=Math.min(100000,Math.max(1,Math.floor(Number(searchParams?.page)||1))), limit=40;
  const rows=await prisma.$queryRaw<Row[]>(Prisma.sql`

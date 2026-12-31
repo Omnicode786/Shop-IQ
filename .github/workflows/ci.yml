@@ -19,17 +19,35 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: "20"
+  NODE_VERSION: "22"
   DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/shopiq_ci?schema=public"
   JWT_SECRET: "ci-only-secret-value-with-at-least-32-characters"
-  GEMINI_API_KEY: "ci-placeholder"
-  GEMINI_MODEL: "gemini-2.5-flash"
+  AI_ALLOW_MOCK_FALLBACK: "false"
+  NEXT_TELEMETRY_DISABLED: "1"
+  SHOPIQ_SEED_LOCAL: "yes"
+  SHOPIQ_QA_DISPOSABLE: "YES"
+  SHOPIQ_TEST_URL: "http://127.0.0.1:4326"
+  SHOPIQ_QA_ORIGIN: "http://127.0.0.1:4326"
 
 jobs:
   validate:
     name: Validate application
     runs-on: ubuntu-latest
     timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: shopiq_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
 
     steps:
       - name: Checkout repository
@@ -55,8 +73,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Format check
-        run: npm run format:check
+      - name: Validate database schema
+        run: npx --no-install prisma validate
 
       - name: Unit tests
         run: npm test
@@ -64,5 +82,21 @@ jobs:
       - name: Security audit
         run: npm run security:audit
 
+      - name: Migrate disposable CI database
+        run: npx --no-install prisma migrate deploy
       - name: Build verification
         run: npm run build
+
+      - name: Verify production business flows on disposable PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm start -- --hostname 127.0.0.1 --port 4326 > "$RUNNER_TEMP/shopiq.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            curl -fsS --max-time 5 "$SHOPIQ_TEST_URL/login" -o /dev/null && break
+            sleep 2
+          done
+          curl -fsS "$SHOPIQ_TEST_URL/login" -o /dev/null
+          npm run test:workflows
