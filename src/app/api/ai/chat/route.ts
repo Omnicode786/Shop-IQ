@@ -11,6 +11,7 @@ import {
   type PendingAiActionMetadata
 } from "@/lib/ai/shopiq-agent";
 import { isGeminiKeyError, isGeminiQuotaError } from "@/lib/ai";
+import { AiCapacityError, maxQuestionLength } from "@/lib/ai/pilot-safety";
 import { prisma } from "@/lib/prisma";
 import { can, isManagerOrAdmin } from "@/lib/permissions";
 
@@ -73,7 +74,7 @@ async function cleanupFailedTurn(createdThreadId: string | null, createdMessageI
 function clientConversationHistory(body: unknown) {
   const messages = (body as { clientMessages?: unknown })?.clientMessages;
   if (!Array.isArray(messages)) return [];
-  return messages
+  return messages.slice(-12)
     .flatMap((message) => {
       if (!message || typeof message !== "object") return [];
       const record = message as Record<string, unknown>;
@@ -279,6 +280,9 @@ export async function POST(request: Request) {
     const approvalPreviewId = body?.approval?.previewId ? String(body.approval.previewId) : "";
     const text = String(body?.question || (approvalDecision === "approve" ? "Approved action" : approvalDecision === "cancel" ? "Cancelled action" : "")).trim();
     if (!text) return NextResponse.json({ error: "Question is required." }, { status: 400 });
+    if (text.length > maxQuestionLength) {
+      return NextResponse.json({ error: "Keep one assistant question within 4000 characters." }, { status: 400 });
+    }
 
     let thread = body?.threadId ? await prisma.assistantThread.findFirst({ where: assistantThreadWhere(user, String(body.threadId)) }) : null;
     if (!thread) {
@@ -401,21 +405,25 @@ export async function POST(request: Request) {
   } catch (error) {
     if (shouldCleanupIncompleteTurn) await cleanupFailedTurn(createdThreadId, createdMessageIds);
 
+    if (error instanceof AiCapacityError) {
+      return NextResponse.json({ error: error.message }, { status: 429, headers: { "Retry-After": "60" } });
+    }
+
     if (geminiConfigError(error)) {
       return NextResponse.json(
-        { error: "Gemini is not configured. Add GEMINI_API_KEY or GEMINI_API_KEYS to .env and restart the server. No mock AI fallback is enabled." },
+        { error: "The assistant is not configured right now. Your regular shop tools remain available." },
         { status: 503 }
       );
     }
     if (isGeminiQuotaError(error)) {
       return NextResponse.json(
-        { error: "Gemini quota is temporarily exhausted for the configured provider keys. Please try again after cooldown, reduce request volume, or increase your Gemini quota/paid tier." },
+        { error: "The assistant is temporarily busy. Your regular shop tools remain available." },
         { status: 429 }
       );
     }
     if (isGeminiKeyError(error)) {
       return NextResponse.json(
-        { error: "Gemini rejected all configured API keys. Check GEMINI_API_KEYS formatting, remove invalid keys, rotate exposed keys, and restart the server." },
+        { error: "The assistant is temporarily unavailable. Your regular shop tools remain available." },
         { status: 503 }
       );
     }

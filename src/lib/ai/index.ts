@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { AiCapacityError, boundedInteger } from "./pilot-safety";
 import {
   FunctionCallingConfigMode,
   GoogleGenAI,
@@ -74,6 +75,7 @@ type QueueJob<T> = {
   resolve: (value: T) => void;
   reject: (error: unknown) => void;
   run: () => Promise<T>;
+  expiresAt: number;
 };
 
 type UsageSnapshot = {
@@ -125,9 +127,7 @@ function env(name: string, fallback = "") {
 }
 
 function envInt(name: string, fallback: number, min = 1, max = 10_000_000) {
-  const parsed = Number(env(name));
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(Math.max(Math.floor(parsed), min), max);
+  return boundedInteger(env(name), fallback, min, max);
 }
 
 function unique<T>(items: T[]) {
@@ -355,8 +355,11 @@ class GeminiRuntime {
   }
 
   private enqueue<T>(label: string, run: () => Promise<T>) {
+    const maxPending = envInt("SHOPIQ_AI_MAX_PENDING", 12, 1, 100);
+    if (this.queue.length >= maxPending) return Promise.reject(new AiCapacityError());
+    const expiresAt = Date.now() + envInt("SHOPIQ_AI_MAX_QUEUE_WAIT_MS", 25_000, 1_000, 60_000);
     return new Promise<T>((resolve, reject) => {
-      this.queue.push({ id: this.nextJobId++, label, resolve: resolve as (value: unknown) => void, reject, run: run as () => Promise<unknown> });
+      this.queue.push({ expiresAt, id: this.nextJobId++, label, resolve: resolve as (value: unknown) => void, reject, run: run as () => Promise<unknown> });
       this.drain();
     });
   }
@@ -364,6 +367,10 @@ class GeminiRuntime {
   private drain() {
     while (this.active < this.concurrency && this.queue.length) {
       const job = this.queue.shift()!;
+      if (job.expiresAt <= Date.now()) {
+        job.reject(new AiCapacityError());
+        continue;
+      }
       this.active += 1;
       void job
         .run()
@@ -397,7 +404,9 @@ class GeminiRuntime {
 
     return this.enqueue(input.label, async () => {
       let lastError: unknown = null;
-      for (const model of modelCandidates(input.taskClass)) {
+      let providerAttempts = 0;
+      const maxProviderAttempts = envInt("SHOPIQ_AI_MAX_PROVIDER_ATTEMPTS", 3, 1, 6);
+      models: for (const model of modelCandidates(input.taskClass)) {
         const excluded = new Set<string>();
         const attempts = Math.min(this.keys.length, this.maxKeyAttempts);
         for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -412,6 +421,8 @@ class GeminiRuntime {
             });
             break;
           }
+          if (providerAttempts >= maxProviderAttempts) break models;
+          providerAttempts += 1;
           excluded.add(key.id);
           key.requests += 1;
           key.lastUsedAt = Date.now();

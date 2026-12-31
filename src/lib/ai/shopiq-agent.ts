@@ -4,6 +4,8 @@ import { z } from "zod";
 import type { Content, FunctionCall, FunctionDeclaration } from "@google/genai";
 import type { UserRole } from "@prisma/client";
 import { runGeminiToolTurn } from "@/lib/ai";
+import { AiCapacityError, boundedInteger, TenantTurnLimiter } from "@/lib/ai/pilot-safety";
+
 import { getDashboardSnapshot } from "@/lib/data";
 import { WALK_IN_PAYMENT_REQUIRED_MESSAGE, walkInInvoiceHasDue } from "@/lib/invoice-rules";
 import { decrementStockForSale, lockActiveProductsForSale } from "@/lib/invoice-stock";
@@ -36,6 +38,8 @@ import {
   requiredText
 } from "@/lib/validation";
 import { workspacePath } from "@/lib/workspace";
+
+const tenantTurnLimiter = new TenantTurnLimiter();
 
 type AgentUser = {
   id: string;
@@ -2111,9 +2115,10 @@ export async function runShopIqAgentTurn(input: {
     };
   }
 
+  const perMinute = boundedInteger(process.env.SHOPIQ_AI_TURNS_PER_SHOP_MINUTE || "", 12, 1, 60);
+  if (!tenantTurnLimiter.take(input.user.shopId, perMinute)) throw new AiCapacityError();
   const taskContext = await buildTaskContext(input.user, input.question);
   const taskClass = taskClassForQuestion(input.question);
-  const cacheable = !isWriteRequest(input.question);
   const result = await runGeminiToolTurn({
     systemInstruction: buildSystemInstruction(input.user),
     userPrompt: `Current ShopIQ task context:\n${taskContext}\n\nUser request:\n${input.question}`,
@@ -2121,8 +2126,8 @@ export async function runShopIqAgentTurn(input: {
     tools: buildToolDeclarations(),
     executeToolCall: (call) => executeToolCall(input.user, call),
     taskClass,
-    cacheable,
-    cacheKey: `shop:${input.user.shopId}:role:${input.user.role}:task:${taskClass}:q:${input.question.trim().toLowerCase().slice(0, 260)}`
+    // Authenticated live business questions need a freshly evaluated result.
+    cacheable: false
   });
   const pendingResponse = result.toolResults.find((tool) => tool.name === "prepare_business_action" && (tool.response as any).pendingAction)?.response as { pendingAction?: PreparedAiAction; previewMarkdown?: string } | undefined;
   let reportResponse = result.toolResults.find((tool) => tool.name === "build_business_report" && (tool.response as any).pdf)?.response as any;

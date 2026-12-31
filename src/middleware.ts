@@ -25,12 +25,7 @@ export async function middleware(req: NextRequest) {
     return res;
   }
 
-  if (session && (path === "/login" || path === "/signup")) {
-    const url = req.nextUrl.clone();
-    url.pathname = dashboard(session.role);
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
+  // Allow explicit sign-in even if a stale signed cookie is present.
 
   if (session && path.startsWith("/admin") && session.role !== "ADMIN" && session.role !== "MANAGER") {
     const url = req.nextUrl.clone();

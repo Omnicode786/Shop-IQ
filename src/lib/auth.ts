@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { sessionMatchesUser } from "@/lib/session-authority";
 import { SESSION_COOKIE_NAME, getExpiredSessionCookieOptions, getSessionCookieOptions, signSessionToken, verifySessionToken, type SessionPayload } from "@/lib/session";
 
 export async function createSession(payload: SessionPayload) {
@@ -20,7 +21,8 @@ export async function getSession(): Promise<SessionPayload | null> {
 export async function getCurrentUser() {
   const session = await getSession();
   if (!session) return null;
-  return prisma.user.findUnique({ where: { id: session.sub }, include: { shop: true } });
+  const user = await prisma.user.findUnique({ where: { id: session.sub }, include: { shop: true } });
+  return sessionMatchesUser(session, user) ? user : null;
 }
 
 export async function requireUser() {
