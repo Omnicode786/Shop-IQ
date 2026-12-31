@@ -1,3 +1,4 @@
+import { assertUnusedLegacyTarget } from "./seed-guard";
 import bcrypt from "bcryptjs";
 import {
   Prisma,
@@ -1168,6 +1169,7 @@ function assertSeedShape(stats: Awaited<ReturnType<typeof validateAlamSeed>>) {
 }
 
 async function main() {
+  await assertUnusedLegacyTarget(prisma);
   const shop = await findOrCreateShop();
   const marker = await prisma.activityLog.findFirst({ where: { shopId: shop.id, type: SEED_MARKER }, select: { id: true } });
   if (marker) {

@@ -1,7 +1,9 @@
+import { assertUnusedLegacyTarget } from "./seed-guard";
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma";
 
-async function main(){
+async function main() {
+  await assertUnusedLegacyTarget(prisma);
   console.log('Connecting...');
   await prisma.$connect();
   console.log('Connected. Clearing small sets...');

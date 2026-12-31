@@ -1,3 +1,4 @@
+import { assertUnusedLegacyTarget } from "./seed-guard";
 import bcrypt from "bcryptjs";
 import { Prisma, PrismaClient, type InvoiceStatus, type PaymentMethod, type PurchaseStatus, type StockMovementType, type UserRole } from "@prisma/client";
 
@@ -1027,6 +1028,7 @@ async function validateImtiazSeed(shopId: string) {
 }
 
 async function main() {
+  await assertUnusedLegacyTarget(prisma);
   const shop = await findOrCreateShop();
   const existingMarker = await prisma.activityLog.findFirst({ where: { shopId: shop.id, type: SEED_MARKER }, select: { id: true } });
   if (existingMarker) {
