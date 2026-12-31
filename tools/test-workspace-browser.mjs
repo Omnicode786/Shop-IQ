@@ -55,7 +55,7 @@ try{
  const productResult=page.waitForResponse(r=>r.request().method()==="POST" && new URL(r.url()).pathname==="/api/products");
  await page.getByRole("dialog").getByRole("button",{name:"Create",exact:true}).click();
  const response=await productResult;assert.ok(response.ok(),"Product creation HTTP "+response.status());
- await page.getByRole("dialog").waitFor({state:"hidden"});await text("Tea test");
+ await page.getByRole("dialog").waitFor({state:"hidden"});await text("Tea test");console.log("Minimal stock product created and read back");
  await go("/admin/dashboard");await text("Items running low");await page.getByRole("button",{name:"Sign out"}).click();await page.waitForURL("**/login");
  await page.getByLabel("Email",{exact:true}).fill("staff-warehouse@demo.invalid");await page.getByLabel("Password",{exact:true}).fill(fixturePass);
  await page.getByRole("button",{name:"Sign in",exact:true}).click();await page.waitForURL("**/staff/dashboard");await text("View warehouse");
