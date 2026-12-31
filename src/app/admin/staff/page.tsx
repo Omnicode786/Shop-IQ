@@ -98,7 +98,7 @@ export default async function StaffPage({ searchParams }: { searchParams?: Table
           fields={[
             { key: "name", label: "Name", required: true },
             { key: "email", label: "Email", type: "email", required: true },
-            { key: "password", label: "Temporary password", type: "password", placeholder: "demo12345" },
+            { key: "password", label: "Temporary password", type: "password", placeholder: "Choose a unique password (8+ characters)" },
             { key: "role", label: "Role", type: "select", required: true, defaultValue: roleOptions[0]?.value || "STAFF", options: roleOptions },
             { key: "status", label: "Status", type: "select", defaultValue: "ACTIVE", options: [{ label: "Active", value: "ACTIVE" }, { label: "Invited", value: "INVITED" }, { label: "Suspended", value: "SUSPENDED" }] },
             { key: "designation", label: "Designation" },

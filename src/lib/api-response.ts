@@ -4,7 +4,8 @@ import { ZodError } from "zod";
 import { WALK_IN_PAYMENT_REQUIRED_MESSAGE } from "@/lib/invoice-rules";
 
 export function apiError(error: unknown, message = "Unable to process this request right now.", status = 500) {
-  console.error("[API_ERROR]", error);
+  // Never place full request bodies, SQL errors or personal data in shared deployment logs.
+  if (!(error instanceof ZodError || error instanceof SyntaxError)) console.error("[API_ERROR]", error instanceof Prisma.PrismaClientKnownRequestError ? error.code : error instanceof Error ? error.name : "Unknown");
   if (error instanceof ZodError) {
     return NextResponse.json({ error: "Please check the highlighted fields.", issues: error.flatten() }, { status: 400 });
   }
