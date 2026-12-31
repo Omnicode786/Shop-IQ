@@ -1,0 +1,63 @@
+"use client";
+import { useEffect,useRef,useState } from "react";
+import Link from "next/link";
+import { Banknote, CheckCircle2, Minus, Plus, ScanLine, Search, ShoppingBasket } from "lucide-react";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
+import { PrintLink } from "@/components/printing/print-link";
+import type { CounterLine,DeskProduct } from "@/lib/warehouse/types";
+import { quoteUnit } from "@/lib/warehouse/quote";
+import { pkr } from "@/lib/warehouse/rules";
+import { ApiFailure,keepPending,readPending,sendDesk,useDesk } from "./network";
+import css from "./desk.module.css";
+type Cart={productId:string;name:string;unit:string;quantity:number;price:number;limit:number};
+type Pending={requestId:string;customerId?:string;lines:CounterLine[]};
+function onFloor(p:DeskProduct){return p.stockQty-Object.values(p.balances).reduce((s,b)=>s+b,0);}
+function quoted(p:DeskProduct){try{return quoteUnit(p.salePrice,p.discountRate,p.taxRate).payable;}catch{return null;}}
+export function Counter({who,base}:{who:string;base:string}){
+  const {t}=useDisplayLanguage();
+  const [customer,setCustomer]=useState<{id:string;name:string}|null>(null),[queryCustomer,setQueryCustomer]=useState(""),[people,setPeople]=useState<{id:string;name:string}[]>([]);
+  useEffect(()=>{const ctl=new AbortController();if(queryCustomer.trim().length<2){setPeople([]);return;}const timer=setTimeout(async()=>{try{const res=await fetch("/api/counter/customers?q="+encodeURIComponent(queryCustomer),{signal:ctl.signal,cache:"no-store"});if(res.ok){const d=await res.json();if(!ctl.signal.aborted)setPeople(d.customers);}}catch{/* No stale results; cash without a customer remains available. */}},180);return()=>{ctl.abort();clearTimeout(timer);};},[queryCustomer]);
+  const [q,setQ]=useState(""),[cart,setCart]=useState<Cart[]>([]),[message,setMessage]=useState(""),[pending,setPending]=useState<Pending|null>(null);
+  const [receipt,setReceipt]=useState<{id:string;total:number;receiptNo:string;status:string}|null>(null),[busy,setBusy]=useState(false),lock=useRef(false),scan=useRef(false);
+  const shelf=useDesk<{products:DeskProduct[]}>("/api/counter",q),storage="shopiq:pending-cash:"+who;
+  useEffect(()=>{setPending(readPending<Pending>(storage));},[storage]);
+  const amount=cart.reduce((a,l)=>a+l.price*l.quantity,0),frozen=!!pending||busy;
+  function add(p:DeskProduct){
+    if(frozen)return; const price=quoted(p),limit=onFloor(p);if(price===null||limit<1)return;
+    setReceipt(null);setMessage("");
+    setCart(lines=>{const row=lines.find(l=>l.productId===p.id);if(!row)return lines.length>=80?lines:[...lines,{productId:p.id,name:p.name,unit:p.unit,quantity:1,price,limit}];
+      return lines.map(l=>l.productId===p.id?{...l,price,limit,quantity:Math.min(l.quantity+1,limit,100000)}:l);});
+  }
+  async function scanItem(){
+    if(!q.trim()||scan.current||frozen)return;scan.current=true;
+    try{const res=await fetch("/api/counter?q="+encodeURIComponent(q.trim()),{cache:"no-store"});const d=await res.json();if(!res.ok)throw Error(d.error||"Could not look up barcode.");
+      const p=(d.products as DeskProduct[]).find(x=>x.barcode===q.trim()||x.sku===q.trim());
+      if(p&&onFloor(p)>0&&quoted(p)!==null){add(p);setQ("");}else setMessage("No available item with that exact code. Try its name.");
+    }catch{setMessage("Could not check barcode. Try again.");}finally{scan.current=false;}
+  }
+  async function pay(){
+    if(lock.current||(!pending&&!cart.length))return;lock.current=true;setBusy(true);setMessage("");
+    const body=pending||{requestId:crypto.randomUUID(),customerId:customer?.id,lines:cart.map(l=>({productId:l.productId,quantity:l.quantity,expectedPaisa:l.price}))};
+    setPending(body);keepPending(storage,body);
+    try{const d=await sendDesk("/api/counter",body);setReceipt(d.receipt);setCart([]);setCustomer(null);setQueryCustomer('');setPending(null);keepPending(storage,null);setQ("");shelf.refresh();}
+    catch(e){
+      const deterministic=e instanceof ApiFailure&&[400,403,404,409,422].includes(e.status);
+      if(deterministic){setPending(null);keepPending(storage,null);shelf.refresh();}
+      setMessage((e instanceof Error?e.message:"No receipt confirmation received.")+(deterministic?"":" Retry this bill to check it safely."));
+    }finally{setBusy(false);lock.current=false;}
+  }
+  return <main className={css.desk}><header className={css.header}><div><p className={css.eyebrow}>Shop-IQ / Sale</p><h1 className={css.title}>{t("Quick counter","Bill banayein")}</h1></div><Link href={base+"/billing"} className={css.link}>Udhaar &amp; full billing</Link></header>
+    <div className={css.board}><section className={css.panel}><div className={css.inset}><label className={css.field}>{t("Find an item","Samaan dhoondein")}<div className={css.search}><ScanLine size={18}/><input className={css.input} value={q} placeholder={t("Scan barcode or type a name","Barcode scan ya naam likhein")} maxLength={100} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void scanItem();}}}/></div></label>
+    {shelf.error?<div className={css.error} role="alert">{shelf.error} <button className={css.link} onClick={shelf.refresh}>Retry</button></div>:shelf.loading?<p className={css.muted} role="status">Finding items…</p>:<div className={css.grid}>{shelf.data?.products.map(p=>{const rate=quoted(p);return <button className={css.chip} key={p.id} disabled={frozen||onFloor(p)<1||rate===null} onClick={()=>add(p)}><strong>{p.name}</strong><span className={css.price}>{rate===null?"Check price":pkr(rate/100)}</span><span className={css.small}>{onFloor(p)} {p.unit} on floor</span></button>;})}</div>}
+    {!shelf.loading&&!shelf.error&&!shelf.data?.products.length&&<p className={css.empty}><Search size={18} className="mx-auto mb-1"/>No items found. Try a name or barcode.</p>}
+    </div></section><section className={css.panel}><div className={css.inset}><h2 className={css.strong}><ShoppingBasket size={18} className="inline me-1"/>{t(" Current bill"," Abhi ka bill")}</h2>
+    {receipt&&<div className={css.callout} role="status"><CheckCircle2 size={18} className="inline me-1"/>{receipt.status==="PAID"?"Cash sale saved":"Receipt found: "+receipt.status} · {pkr(receipt.total)}<br/><PrintLink kind="invoice" id={receipt.id} label="Print receipt"/></div>}
+    {!cart.length&&!pending&&!receipt&&<p className={css.empty}>{t("Tap an item to start a bill","Bill banane ke liye samaan chunein")}</p>}
+    <ul className={css.list}>{cart.map(l=><li className={css.line} key={l.productId}><div><strong>{l.name}</strong><div className={css.small}>{pkr(l.price/100)} / {l.unit}</div></div><div className={css.row}><button className={css.mini} disabled={frozen} aria-label={"Remove one "+l.name} onClick={()=>setCart(cs=>cs.map(x=>x.productId===l.productId?{...x,quantity:x.quantity-1}:x).filter(x=>x.quantity>0))}><Minus size={16}/></button><b>{l.quantity}</b><button className={css.mini} disabled={frozen||l.quantity>=Math.min(l.limit,100000)} aria-label={"Add one "+l.name} onClick={()=>setCart(cs=>cs.map(x=>x.productId===l.productId?{...x,quantity:x.quantity+1}:x))}><Plus size={16}/></button></div></li>)}</ul>
+    {!!cart.length&&<details className={css.divider}><summary className={css.muted}>{customer?customer.name:t("Add a customer for rewards","Points ke liye gahak chunein")}</summary><div className={css.stack}>{customer?<button className={css.secondary} disabled={frozen} onClick={()=>{setCustomer(null);setQueryCustomer("");}}>Use walk-in instead</button>:<><input className={css.input} disabled={frozen} aria-label="Find customer" placeholder="Type at least 2 letters" value={queryCustomer} maxLength={80} onChange={e=>{setPeople([]);setQueryCustomer(e.target.value);}}/>{people.map(c=><button key={c.id} disabled={frozen} className={css.secondary} onClick={()=>{setCustomer(c);setQueryCustomer("");}}>{c.name}</button>)}</>}</div></details>}
+    {!!cart.length&&<div className={css.bar}><b>Total</b><b className={css.total}>{pkr(amount/100)}</b></div>}
+    {message&&<p role="alert" className={css.error}>{message}</p>}
+    {pending&&!busy&&<p className={css.muted}>An earlier cash bill is awaiting confirmation. Do not collect cash again.</p>}
+    {(cart.length>0||pending)&&<button className={css.action} disabled={busy} onClick={()=>void pay()}><Banknote size={18}/>{busy?"Saving…":pending?t("Check previous bill","Pichla bill check karein"):t("Cash received · save bill","Cash mil gaya · bill save karein")}</button>}
+    </div></section></div></main>;
+}
