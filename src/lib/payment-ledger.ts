@@ -119,7 +119,7 @@ export async function resolvePaymentLinks(db: any, shopId: string, payment: Paym
     const remainingBalance = Number(purchase.dueAmount || 0);
     if (remainingBalance <= 0) return { error: "This purchase is already fully paid." };
     if (Number(next.amount) > remainingBalance) return { error: `Payment amount cannot exceed the remaining purchase payable of ${moneyLabel(remainingBalance)}.` };
-    const paidAfter = Number(purchase.paidAmount || 0) + Number(next.amount);
+    // A partially delivered order owes only the value already received.
     next.supplierId = purchase.supplierId;
     next.reference = next.reference || generatedPaymentReference(purchase.purchaseNo);
     next.notes = supplierPaymentNotes({
@@ -131,7 +131,7 @@ export async function resolvePaymentLinks(db: any, shopId: string, payment: Paym
       method: next.method,
       productsSummary: purchaseItemsSummary(purchase.items || []),
       status: purchase.status,
-      remainingBalance: Math.max(Number(purchase.total || 0) - paidAfter, 0),
+      remainingBalance: Math.max(remainingBalance - Number(next.amount), 0),
       userNotes: next.notes
     });
     next.customerId = null;
@@ -194,7 +194,7 @@ export async function applyPaymentEffect(tx: any, shopId: string, payment: { dir
     }
 
     const paidAmount = Math.max(Number(purchase.paidAmount || 0) + sign * amount, 0);
-    const dueAmount = Math.max(Number(purchase.total || 0) - paidAmount, 0);
+    const dueAmount = Math.max(Math.round((Number(purchase.dueAmount || 0) - sign * amount) * 100) / 100, 0);
     await tx.purchase.update({ where: { id: purchase.id }, data: { paidAmount, dueAmount } });
     await tx.supplier.update({ where: { id: payment.supplierId }, data: { balance: sign === 1 ? { decrement: amount } : { increment: amount } } });
     return;

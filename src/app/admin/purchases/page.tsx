@@ -1,3 +1,4 @@
+import { PurchaseDelivery } from "@/components/warehouse/purchase-delivery";
 import { WorkSummary } from "@/components/workspace/work-summary";
 import { Truck } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
@@ -100,6 +101,7 @@ export default async function Purchases({ searchParams }: { searchParams?: Table
         <MetricCard icon={Truck} title="Open payable" value={money(due)} tone="rose" />
       </div>
       </WorkSummary>
+      {canCreatePurchase && <PurchaseDelivery />}
       <div className="mt-6">
         <CrudManager
           title="Purchases"
