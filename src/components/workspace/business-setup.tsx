@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { BUSINESS_CARDS } from "@/lib/workspace-display";
@@ -10,6 +10,8 @@ const main:BusinessType[]=["RESTAURANT","KIRYANA","RETAIL","WAREHOUSE"];
 const extra:BusinessType[]=["WHOLESALE","APPAREL","ELECTRONICS"];
 export function BusinessSetup({current,shop}:{current:BusinessType|null;shop:string}) {
   const {t}=useDisplayLanguage();
+  const [ready,setReady]=useState(false);
+  useEffect(()=>setReady(true),[]);
   const [choice,setChoice]=useState<BusinessType|null>(current),[saving,setSaving]=useState(false),[error,setError]=useState("");
   async function save(e:React.FormEvent) {
     e.preventDefault();
@@ -32,13 +34,13 @@ export function BusinessSetup({current,shop}:{current:BusinessType|null;shop:str
   return <form className="sq-setup" onSubmit={save}><span className="sq-kicker">{shop}</span>
     <h1>{t("What kind of business do you run?","Aap ka karobar kis qisam ka hai?")}</h1>
     <p className="sq-muted">{t("Choose once for your team. Only the everyday tools change.","Apni team ke liye chunain. Sirf roz ke tools badlenge.")}</p>
-    <fieldset disabled={saving}><legend className="sr-only">{t("Business type","Karobar ki qisam")}</legend>
+    <fieldset disabled={saving || !ready}><legend className="sr-only">{t("Business type","Karobar ki qisam")}</legend>
       <div className="sq-choices">{main.map(option)}</div>
       <details className="sq-extra-choices" open={current && extra.includes(current) ? true : undefined}><summary><ChevronDown size={17}/>{t("Other businesses","Doosray karobar")}</summary><div className="sq-choices">{extra.map(option)}</div></details>
     </fieldset>
     {current && current !== choice && <p className="sq-notice">{t("Existing records stay. Everyone in this shop will see the new workspace.","Purana hisab mehfooz rahe ga. Poori team ko naya workspace dikhe ga.")}</p>}
     {error&&<p role="alert" className="sq-error">{error}</p>}
-    <button className="sq-submit" disabled={!choice||saving}>{saving?t("Saving…","Save ho raha hai…"):t("Open my workspace","Mera kaam kholein")}<ArrowRight size={18}/></button>
+    <button className="sq-submit" disabled={!ready||!choice||saving}>{saving?t("Saving…","Save ho raha hai…"):t("Open my workspace","Mera kaam kholein")}<ArrowRight size={18}/></button>
   </form>;
 }
 

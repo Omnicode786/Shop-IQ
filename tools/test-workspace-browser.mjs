@@ -15,7 +15,7 @@ const ctx=await browser.newContext({baseURL:base,viewport:{width:1280,height:840
 const page=await ctx.newPage();page.setDefaultTimeout(85000);page.setDefaultNavigationTimeout(120000);
 page.on("pageerror",e=>pageErrors.push(e.message));
 async function shot(name){if(shots)await page.screenshot({path:join(shots,name+".png"),animations:"disabled"});}
-async function text(s){await page.getByText(s,{exact:true}).first().waitFor({state:"visible"});}
+async function text(s){await page.getByRole("main").getByText(s,{exact:true}).and(page.locator(":visible")).first().waitFor({state:"visible"});}
 async function go(url){const r=await page.goto(url,{waitUntil:"domcontentloaded"});assert.ok(r && r.status()<400,url+" "+r?.status());}
 async function width(){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Horizontal overflow at "+page.url());}
 try{
@@ -38,10 +38,10 @@ try{
  await page.getByRole("main").getByRole("link",{name:/Kitchen tickets/}).click();await page.waitForURL("**/admin/restaurant?view=kitchen");
  await go("/admin/dashboard");
  await page.setViewportSize({width:375,height:780});await width();await shot("03-mobile-home");
- await page.getByRole("button",{name:"More",exact:true}).click();await page.getByRole("dialog").waitFor();
- await page.getByRole("dialog").getByRole("link",{name:"Business type"}).click();await page.waitForURL("**/admin/setup");
- await page.getByText("Kiryana store",{exact:true}).click();await page.getByRole("button",{name:"Open my workspace"}).click();
- await page.waitForURL("**/admin/dashboard");await text("Make a sale");await text("Payments");
+ await page.getByRole("button",{name:"More",exact:true}).click();await page.getByRole("region",{name:"All workspace tools"}).waitFor();console.log("Mobile More opened");
+ await page.getByRole("region",{name:"All workspace tools"}).getByRole("link",{name:"Business type"}).click();await page.waitForURL("**/admin/setup");
+ await page.locator('input[value="KIRYANA"]:enabled').waitFor({state:"attached"});await page.getByText("Kiryana store",{exact:true}).click();await page.getByRole("button",{name:"Open my workspace"}).click();
+ await page.waitForURL("**/admin/dashboard");await text("Make a sale");await text("Payments");console.log("Switched shop to Kiryana");
  await page.getByRole("button",{name:/Navigation language: English/}).click();await text("Bill banayein");
  await page.reload({waitUntil:"domcontentloaded"});await text("Bill banayein");await width();await shot("04-mobile-kiryana-urdu");
  await page.getByRole("button",{name:/Navigation ki zaban/}).click();
@@ -59,7 +59,7 @@ try{
  await go("/admin/dashboard");await text("Items running low");await page.getByRole("button",{name:"Sign out"}).click();await page.waitForURL("**/login");
  await page.getByLabel("Email",{exact:true}).fill("staff-warehouse@demo.invalid");await page.getByLabel("Password",{exact:true}).fill(fixturePass);
  await page.getByRole("button",{name:"Sign in",exact:true}).click();await page.waitForURL("**/staff/dashboard");await text("View warehouse");
- await page.getByRole("button",{name:"More",exact:true}).click();const dialog=page.getByRole("dialog");await dialog.waitFor();assert.equal(await dialog.getByText("Business type",{exact:true}).count(),0);assert.equal(await dialog.getByText("Dispatch stock",{exact:true}).count(),0);
+ await page.getByRole("button",{name:"More",exact:true}).click();const dialog=page.getByRole("region",{name:"All workspace tools"});await dialog.waitFor();assert.equal(await dialog.getByText("Business type",{exact:true}).count(),0);assert.equal(await dialog.getByText("Dispatch stock",{exact:true}).count(),0);
  await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});await width();
  assert.deepEqual(pageErrors,[]);
  console.log("PASS actual signup, owner selection, kitchen navigation, mobile More, mode switch, persistent Roman Urdu, minimal stock creation, inherited staff controls, zero page errors and layout widths");
