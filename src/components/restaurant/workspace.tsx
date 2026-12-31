@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import QRCode from "qrcode";
 import { ChefHat, ClipboardList, BookOpen, Utensils, Clock, Plus, ArrowRight, Share2 } from "lucide-react";
 import { Reservations, type Booking } from "./reservations";
@@ -63,7 +64,7 @@ function Share({ code }: { code: string }) {
   }, [code, table]);
   return (
     <div className="rk-share">
-      {qr && <img src={qr} width={120} height={120} alt="QR code for this restaurant menu" />}
+      {qr && <Image unoptimized src={qr} width={120} height={120} alt="QR code for this restaurant menu" />}
       <div>
         <label>
           Table QR (blank for pickup)
@@ -118,16 +119,17 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
     if (!res.ok) throw Error(body.error ?? "Could not open restaurant.");
     if (epoch.current === counter) setData(body);
   }, []);
+  const cancelPending=useCallback(()=>{ epoch.current++; },[]);
   useEffect(() => {
     load().catch((e) => setError(e.message));
     const poll = setInterval(() => {
       if (!document.hidden && !lock.current) load().catch(() => {});
     }, 10000);
     return () => {
-      epoch.current++;
+      cancelPending();
       clearInterval(poll);
     };
-  }, [load]);
+  }, [load, cancelPending]);
   async function send(cmd: unknown, ok: string, onSaved?: () => void) {
     if (lock.current) return;
     lock.current = true;

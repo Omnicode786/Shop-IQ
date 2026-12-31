@@ -8,7 +8,8 @@ export function GrowthDesk(){
 const [data,D]=useState<Info|null>(null),[err,E]=useState(""),[msg,M]=useState(""),[busy,B]=useState(false),[q,Q]=useState(""),[term,T]=useState(""),[selected,S]=useState(""),[asked,A]=useState(false),[marketing,F]=useState(false);
 const seq=useRef(0), redeemRef=useRef<{key:string;id:string}|null>(null),lock=useRef(false);
 const load=useCallback(async()=>{const version=++seq.current;try{const r=await fetch("/api/growth?q="+encodeURIComponent(term),{cache:"no-store"});if(!r.ok)throw Error("Could not load. Try again.");const x=await r.json();if(version===seq.current)D(x);}catch(e){if(version===seq.current)E(String(e instanceof Error?e.message:e));}},[term]);
-useEffect(()=>{void load();return ()=>{++seq.current;}},[load]);
+const cancelPending=useCallback(()=>{++seq.current;},[]);
+useEffect(()=>{void load();return cancelPending;},[load,cancelPending]);
 const member=data?.customers.find(c=>c.id===selected);
 async function act(body:object,done:string){if(lock.current)return false;lock.current=true;B(true);E("");M("");try{const r=await fetch("/api/growth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),a=await r.json();if(!r.ok)throw Error(a.error||"Try again.");M(done);await load();return true;}catch(e){E(e instanceof Error?e.message:"Try again.");return false;}finally{B(false);lock.current=false;}}
 return <main className="mx-auto max-w-4xl space-y-5 pb-12"><header><p className="text-sm font-semibold text-emerald-700">Customers / Growth</p><h1 className="mt-2 text-3xl font-bold">Bring customers back</h1><p className="mt-1 text-sm text-slate-600">Reward a return visit. Share offers only with permission.</p></header>
