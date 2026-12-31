@@ -30,6 +30,7 @@ const invoiceUpdateSchema = z.object({
 async function cancelInvoice(user: { id: string; shopId: string }, invoiceId: string) {
   const existing = await prisma.invoice.findFirst({ where: { id: invoiceId, shopId: user.shopId }, include: { items: true } });
   if (!existing) return notFound("Invoice not found.");
+  if (existing.channel === "RESTAURANT" && existing.invoiceNo.startsWith("REST-")) return badRequest("A settled restaurant receipt cannot be changed from retail billing.");
   if (existing.status === "CANCELLED") return NextResponse.json({ ok: true });
   await prisma.$transaction(async (tx) => {
     if (existing.customerId && Number(existing.dueAmount) > 0) {
@@ -84,6 +85,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     const parsed = invoiceUpdateSchema.parse(await request.json());
     const { paymentMethod, ...data } = parsed;
     if (!existing) return notFound("Invoice not found.");
+  if (existing.channel === "RESTAURANT" && existing.invoiceNo.startsWith("REST-")) return badRequest("A settled restaurant receipt cannot be changed from retail billing.");
     if (data.status === "CANCELLED") return cancelInvoice(user, params.id);
     if (existing.status === "CANCELLED") return badRequest("Cancelled invoices cannot be edited.");
     // Customer validation moved down to after nextDue calculation

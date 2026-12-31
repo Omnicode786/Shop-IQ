@@ -1,0 +1,131 @@
+"use client";
+import { useState, useRef } from "react";
+import { CalendarDays } from "lucide-react";
+export type Booking = {
+  id: string;
+  guest: string;
+  tableKey: string;
+  party: number;
+  startsAt: string;
+  endsAt: string;
+  state: string;
+};
+type Props = {
+  bookings: Booking[];
+  busy: boolean;
+  send: (cmd: unknown, msg: string, onSaved?: () => void) => Promise<void>;
+};
+export function Reservations({ bookings, busy, send }: Props) {
+  const [guest, G] = useState("");
+  const [table, T] = useState("");
+  const [party, P] = useState("2");
+  const [at, A] = useState("");
+  const [min, M] = useState("60");
+  const ref = useRef<{ sig: string; key: string }>();
+  function submit() {
+    if (!at || !guest.trim() || !table.trim()) return;
+    const startsAt = new Date(at + ":00+05:00");
+    if (!Number.isFinite(+startsAt)) return;
+    const data = {
+      action: "book",
+      guest: guest.trim(),
+      table: table.trim(),
+      party: +party,
+      startsAt: startsAt.toISOString(),
+      minutes: +min
+    };
+    const sig = JSON.stringify(data);
+    if (ref.current?.sig !== sig) ref.current = { sig, key: crypto.randomUUID() };
+    void send({ ...data, requestKey: ref.current.key }, "Table booked.", () => {
+      G("");
+      T("");
+      A("");
+      ref.current = undefined;
+    });
+  }
+  return (
+    <details>
+      <summary>
+        <CalendarDays size={16} />
+        Table bookings
+      </summary>
+      <div className="rk-fields">
+        <label>
+          Guest name
+          <input value={guest} maxLength={80} onChange={(e) => G(e.target.value)} />
+        </label>
+        <label>
+          Table
+          <input value={table} maxLength={24} placeholder="e.g. 4" onChange={(e) => T(e.target.value)} />
+        </label>
+        <label>
+          Guests
+          <input type="number" min={1} max={100} value={party} onChange={(e) => P(e.target.value)} />
+        </label>
+        <label>
+          When · Pakistan time
+          <input type="datetime-local" value={at} onChange={(e) => A(e.target.value)} />
+        </label>
+        <label>
+          Duration
+          <select value={min} onChange={(e) => M(e.target.value)}>
+            <option value="30">30 min</option>
+            <option value="60">1 hour</option>
+            <option value="90">90 min</option>
+            <option value="120">2 hours</option>
+          </select>
+        </label>
+        <button
+          disabled={
+            busy || !guest.trim() || !table.trim() || !at || !Number.isInteger(+party) || +party < 1 || +party > 100
+          }
+          onClick={submit}
+        >
+          Book table
+        </button>
+      </div>
+      {!bookings.length && <small>No upcoming bookings.</small>}
+      {bookings.map((b) => (
+        <div key={b.id} className="rk-row">
+          <span>
+            <strong>
+              Table {b.tableKey} · {b.guest}
+            </strong>
+            <small>
+              {new Date(b.startsAt).toLocaleString("en-PK", {
+                timeZone: "Asia/Karachi",
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit"
+              })}{" "}
+              · {b.party} guests
+            </small>
+          </span>
+          <button
+            disabled={busy}
+            onClick={() =>
+              send(
+                { action: "bookingState", id: b.id, state: b.state === "BOOKED" ? "SEATED" : "DONE" },
+                b.state === "BOOKED" ? "Table seated." : "Table released."
+              )
+            }
+          >
+            {b.state === "BOOKED" ? "Seat guests" : "Release table"}
+          </button>
+          {b.state === "BOOKED" && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm("Cancel this booking?"))
+                  void send({ action: "bookingState", id: b.id, state: "CANCELLED" }, "Booking cancelled.");
+              }}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      ))}
+    </details>
+  );
+}

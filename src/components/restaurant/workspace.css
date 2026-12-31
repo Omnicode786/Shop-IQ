@@ -1,0 +1,308 @@
+.rk {
+  --rk-ink: #1f332f;
+  --rk-dim: #4d655d;
+  --rk-edge: #cadbd2;
+  --rk-paper: #fff;
+  --rk-soft: #f2f7f3;
+  --rk-brand: #176447;
+  color: var(--rk-ink);
+  margin: auto;
+  max-width: 76rem;
+  padding: clamp(12px, 3vw, 36px);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.dark .rk {
+  --rk-ink: #eff9f2;
+  --rk-dim: #afc9ba;
+  --rk-edge: #385647;
+  --rk-paper: #192c23;
+  --rk-soft: #223a2d;
+  --rk-brand: #175d40;
+}
+.rk h1,
+.rk h2,
+.rk h3 {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.rk h1 {
+  font-size: clamp(25px, 4vw, 38px);
+  line-height: 1.12;
+}
+.rk h2 {
+  font-size: 23px;
+}
+.rk h3 {
+  font-size: 17px;
+}
+.rk small,
+.rk-note {
+  display: block;
+  color: var(--rk-dim);
+}
+.rk-head,
+.rk-tabs,
+.rk-fields,
+.rk-share,
+.rk-ticket footer,
+.rk-ticket header,
+.rk-panel > header,
+.rk h3,
+.rk button,
+.rk summary,
+.rk-panel > header small {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.rk-head {
+  gap: 1rem;
+  margin: 0 0 1.3rem;
+}
+.rk-head small {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.rk-mark {
+  background: #f6d784;
+  color: #5a4315;
+  padding: 15px;
+  border-radius: 15px;
+}
+.rk-tabs {
+  gap: 4px;
+  flex-wrap: wrap;
+  background: var(--rk-soft);
+  padding: 5px;
+  border-radius: 15px;
+  width: fit-content;
+}
+.rk-tabs a,
+.rk button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 7px 12px;
+  border: 1px solid var(--rk-edge);
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--rk-ink);
+  background: var(--rk-paper);
+  font-weight: 650;
+}
+.rk-tabs a {
+  border: 0;
+  background: transparent;
+}
+.rk-tabs [aria-current="page"],
+.rk button.rk-main {
+  background: var(--rk-brand);
+  color: white;
+}
+.rk button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.rk :focus-visible {
+  outline: 3px solid #db9b35;
+  outline-offset: 2px;
+}
+.rk-panel,
+.rk-ticket,
+.rk-dish,
+.rk-basket {
+  border: 1px solid var(--rk-edge);
+  border-radius: 16px;
+  background: var(--rk-paper);
+  padding: clamp(12px, 2vw, 22px);
+}
+.rk-panel {
+  margin-top: 18px;
+}
+.rk-panel > header,
+.rk-ticket header,
+.rk-row,
+.rk-total {
+  justify-content: space-between;
+}
+.rk-panel > header,
+.rk-fields,
+.rk-cart {
+  margin-bottom: 18px;
+}
+.rk input,
+.rk select {
+  display: block;
+  border: 1px solid var(--rk-edge);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--rk-paper);
+  color: var(--rk-ink);
+  max-width: 100%;
+  min-height: 40px;
+  font: inherit;
+}
+.rk label,
+.rk-label {
+  font-size: 13px;
+  font-weight: 650;
+  display: block;
+}
+.rk label input,
+.rk label select {
+  margin-top: 4px;
+}
+.rk-fields {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.rk-grid,
+.rk-dishes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
+  gap: 12px;
+}
+.rk-dishes {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  margin-top: 12px;
+}
+.rk-dish {
+  background: var(--rk-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 10px;
+}
+.rk-dish button {
+  margin-top: auto;
+}
+.rk-cart {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(210px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.rk-basket {
+  background: var(--rk-soft);
+}
+.rk-total,
+.rk-row,
+.rk-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rk-total,
+.rk-row {
+  border-top: 1px solid var(--rk-edge);
+  padding: 10px 0;
+}
+.rk-total {
+  margin-top: 12px;
+}
+.rk-step button {
+  min-height: 34px;
+  padding: 4px 8px;
+}
+.rk details {
+  margin: 12px 0 16px;
+  border-top: 1px solid var(--rk-edge);
+  padding-top: 12px;
+}
+.rk summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.rk summary:before {
+  content: "+";
+  color: var(--rk-dim);
+}
+.rk details[open] > summary {
+  margin-bottom: 12px;
+}
+.rk details[open] > summary:before {
+  content: "−";
+}
+.rk-ticket header {
+  align-items: start;
+}
+.rk-ticket ul {
+  padding: 12px 0;
+}
+.rk-ticket footer {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.rk-pill {
+  font-size: 12px;
+  border-radius: 100px;
+  padding: 3px 9px;
+  background: var(--rk-soft);
+}
+.rk-pill[data-state="READY"] {
+  background: #d6edd7;
+  color: #234823;
+}
+.rk-pill[data-state="COOKING"] {
+  background: #ffebc5;
+  color: #654719;
+}
+.rk-empty {
+  padding: 24px;
+  text-align: center;
+}
+.rk-empty svg {
+  margin: auto;
+}
+.rk a:not(.rk-tabs a) {
+  text-decoration: underline;
+}
+.rk-alert,
+.rk-ok {
+  margin: 12px 0;
+  padding: 10px 15px;
+  border-radius: 10px;
+}
+.rk-alert {
+  background: #fff2e2;
+  color: #703f13;
+}
+.rk-ok {
+  background: #e2f6e9;
+  color: #17553a;
+}
+.rk-share {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.rk-share a {
+  display: block;
+}
+.rk-share input {
+  width: 100%;
+}
+@media (max-width: 700px) {
+  .rk-cart {
+    grid-template-columns: 1fr;
+  }
+  .rk-panel > header {
+    align-items: start;
+    flex-direction: column;
+  }
+  .rk-dishes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rk-tabs a {
+    padding: 8px 9px;
+  }
+  .rk-ticket header {
+    gap: 5px;
+  }
+  .rk-row {
+    flex-wrap: wrap;
+  }
+}
