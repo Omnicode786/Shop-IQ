@@ -11,6 +11,7 @@ import {
 } from "@/lib/invoice-stock";
 import { syncAutomaticInvoicePayment } from "@/lib/payment-workflow";
 import { z } from "zod";
+import { lockShop } from "./lock";
 import {
   DiningError,
   dishSchema,
@@ -83,6 +84,7 @@ export async function addDish(shopId: string, input: z.infer<typeof dishSchema>)
   assertDistinct(input.recipe, (x) => x.productId);
   assertDistinct(input.modifiers, (x) => x.name.toLowerCase());
   return prisma.$transaction(async (tx) => {
+    await lockShop(tx, shopId);
     const available = await tx.product.count({
       where: {
         shopId,
@@ -129,12 +131,6 @@ export async function addDish(shopId: string, input: z.infer<typeof dishSchema>)
   });
 }
 type Tx = Prisma.TransactionClient;
-async function lockShop(tx: Tx, shopId: string) {
-  const match = await tx.$queryRaw<
-    { id: string }[]
-  >`SELECT "id" FROM "Shop" WHERE "id"=${shopId} AND "businessType"::text='RESTAURANT' FOR UPDATE`;
-  if (!match.length) throw new DiningError("Restaurant unavailable.", 404);
-}
 export async function directMode(shopId: string, open: boolean) {
   return prisma.$transaction(async (tx) => {
     await lockShop(tx, shopId);
