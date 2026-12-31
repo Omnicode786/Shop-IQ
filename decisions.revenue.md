@@ -27,3 +27,19 @@ Four material blockers identified in source:
 Branch: `revenue/audit-20261231`. Implementation commit `c77c8a93dfe2440dddc3e999eb9fb370cb836031`, original clean main `c14801574ef89f9028b67b0012fc82368f182487` unchanged. Nothing pushed. With a clean working tree, switch back via `git switch main`, or compensate on this branch with `git revert c77c8a93dfe2440dddc3e999eb9fb370cb836031`. The document resides in a separate commit;
 preserve the rationale unless it should also be reverted. Never force reset or remove unrelated files.
 
+
+
+## Business workspaces update (2027-01-01)
+
+**Buyer and reason to pay.** A restaurant is buying fewer lost tickets and fewer uncounted ingredients. A kiryana shop is buying faster bills, correct change and a clear list of what to buy. A godown operator is buying a reliable answer to “which rack holds it?” One shared backend supports all three; only the first screen and everyday actions change with the shop's model. There is no automatic billing, monetized ad, paid call, or claim of customer acquisition in this release.
+
+**Concrete product changes.**
+- Owner picks a shop type once; each staff member inherits it. Less common tools stay under More. Existing customers, sales and balances are not cleared or converted on a type change.
+- Restaurants can send a ticket to the kitchen, apply a recipe in g/mL, record cash and print a receipt. Public pickup and table-QR orders enter a request queue; scanning a table is not proof of physical presence.
+- A kiryana cashier scans an item or finds it by name; stock and a payment record move with the paid invoice. Owners can use a refill list instead of finding every low item by hand. A godown owner can receive, dispatch, transfer and count individual locations.
+- An opted-in customer earns one stamp per eligible paid bill; a retry is the same bill, not another stamp. The merchant defines the reward. Promotional permission is separate and off by default. An offer does not send itself.
+- Receipts, kitchen slips, labels and warehouse documents reprint without creating a second sale. A browser print dialog is not a printer driver or unattended thermal bridge.
+
+**How to test the commercial hypothesis.** Give a shop owner their own business type. Without coaching, ask them to complete a real-world task on a synthetic order. Measure time, correction count and whether the stock/cash reconciles. Then ask for a paid, time-boxed pilot at a disclosed price. Measure an actual renewal and support cost before calling it recurring revenue. Earlier price examples remain proposals, not live subscriptions.
+
+**Safeguards and rollback.** Feature changes are split into local Git checkpoints. Preserve the old retail branch and database. Schema changes add tables, fields and constraints without clearing existing shop data; keep this schema when rolling the UI back, and reconcile any open tickets or bin allocations first. Fresh demo seeds are loopback-only and never enter an existing real tenant. No real payment provider, delivery integration, outbound campaign or AI telephone service is represented as active.
