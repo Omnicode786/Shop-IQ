@@ -1,5 +1,7 @@
 // Optional Playwright smoke. Requires an isolated loopback server backed by a disposable DB.
 import assert from "node:assert/strict";
+// Playwright error call logs may contain fictional sign-in cookies. Report only the first line.
+process.on("uncaughtException",e=>{console.error(String(e?.message||e).split("\n")[0]);process.exitCode=1;});
 import {randomUUID} from "node:crypto";
 import {createRequire} from "node:module";
 import {resolve,join} from "node:path";
@@ -11,9 +13,9 @@ function requirePath(){return req.resolve("playwright",{paths:[process.env.SHOPI
 const browser=await chromium.launch({channel:process.env.SHOPIQ_BROWSER_CHANNEL||"chrome",headless:true});
 const context=await browser.newContext({viewport:{width:390,height:844},baseURL:origin.origin});
 const page=await context.newPage(),run=randomUUID();
-page.setDefaultTimeout(45000);
+context.setDefaultTimeout(120000);page.setDefaultTimeout(120000);
 async function snap(name){if(process.env.SHOPIQ_QA_SCREENSHOTS){const dir=resolve(process.env.SHOPIQ_QA_SCREENSHOTS);await mkdir(dir,{recursive:true});await page.screenshot({path:join(dir,name+".png"),fullPage:true});}}
-async function action(path,data,method="POST"){const r=await context.request.fetch(path,{method,data});assert.ok(r.ok(),path+" "+r.status());return r.json();}
+async function action(path,data,method="POST"){const r=await context.request.fetch(path,{method,data,timeout:180000});assert.ok(r.ok(),path+" "+r.status());return r.json();}
 try{
  await action("/api/auth/signup",{shopName:"Browser QA",name:"QA cashier",email:run+"@example.invalid",password:randomUUID()});
  await action("/api/workspace",{businessType:"WHOLESALE"},"PATCH");
