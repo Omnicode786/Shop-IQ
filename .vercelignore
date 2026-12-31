@@ -1,0 +1,11 @@
+# Never ship developer fixtures or customer documents from local CLI deployments.
+.env
+.env.*
+!.env.example
+public/exports/
+public/uploads/
+generated_reports/
+remotion-demo/
+*.log
+*.tsbuildinfo
+.vscode/

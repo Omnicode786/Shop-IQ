@@ -10,7 +10,7 @@ const sets={
   WAREHOUSE:["Korangi Godown","Tea carton 24 packs","carton",10,4200,5200],
   WHOLESALE:["Jodia Bazaar Wholesale","Flour bag 10 kg","bag",12,950,1180],
   RETAIL:["Neighbourhood Mart","Notebook","piece",24,90,140],
-  APPAREL:["Thread House","Cotton kurta · M","piece",8,1600,2300],
+  APPAREL:["Thread House","Cotton kurta Â· M","piece",8,1600,2300],
   ELECTRONICS:["City Mobile Store","USB C cable","piece",20,180,350],
 } as const;
 async function main(){
@@ -35,6 +35,17 @@ async function main(){
       if(type==="RESTAURANT"){
         const tea=await tx.product.create({data:{shopId:id,sku:"TEA-G",name:"Loose tea",unit:"g",stockQty:500,costPrice:1,salePrice:2}});
         await tx.stockMovement.create({data:{shopId:id,productId:tea.id,userId:admin.id,type:"OPENING",quantity:500,beforeQty:0,afterQty:500,reference:"DEMO-OPEN"}});
+        const menuProduct=await tx.product.create({data:{shopId:id,sku:"DEMO-CHAI",name:"Doodh patti",unit:"cup",productType:"MENU_DISH",salePrice:150,reorderLevel:0,reorderQuantity:0}});
+        await tx.restaurantDish.create({data:{shopId:id,productId:menuProduct.id,name:"Doodh patti",pricePaisa:15000,recipe:[{productId:product.id,units:100},{productId:tea.id,units:2}],modifiers:[{name:"Elaichi",extraPaisa:2000}]}});
+      }
+      if(type==="WHOLESALE" || type==="WAREHOUSE"){
+        const rack=await tx.warehouseLocation.create({data:{shopId:id,name:"Rack A",nameKey:"rack a"}});
+        await tx.warehouseLocation.create({data:{shopId:id,name:"Dispatch bay",nameKey:"dispatch bay"}});
+        await tx.warehouseBalance.create({data:{shopId:id,productId:product.id,locationId:rack.id,quantity:qty}});
+      }
+      if(type==="KIRYANA"){
+        const flour=await tx.product.create({data:{shopId:id,sku:"DEMO-ATTA",name:"Atta bag 5 kg",unit:"bag",stockQty:2,salePrice:580,costPrice:490,reorderLevel:4}});
+        await tx.stockMovement.create({data:{shopId:id,productId:flour.id,userId:admin.id,type:"OPENING",quantity:2,beforeQty:0,afterQty:2,reference:"DEMO-OPEN"}});
       }
     }); n++;
   }
