@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ComponentProps, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Edit3, Eye, Filter, Info, Plus, Search, ShieldAlert, Trash2, X } from "lucide-react";
+import { PrintLink } from "@/components/printing/print-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1135,6 +1136,9 @@ export function CrudManager({
                       </div>
                     </div>
                     <div className="ml-auto flex shrink-0 gap-2">
+                      {endpoint === "/api/invoices" || endpoint === "/api/products" ? (
+                        <PrintLink kind={endpoint === "/api/invoices" ? "invoice" : "label"} id={detailRow.id} label={endpoint === "/api/invoices" ? "Print invoice" : "Print label"} />
+                      ) : null}
                       {detailCanUpdate ? (
                         <Button type="button" size="sm" variant="outline" onClick={(event) => openEdit(detailRow, event)} disabled={loading}>
                           <Edit3 className="size-3.5" />
