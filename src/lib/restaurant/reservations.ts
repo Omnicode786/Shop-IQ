@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { DiningError } from "./menu";
+import { lockShop } from "./lock";
 export const booking = z
   .object({
     action: z.literal("book"),
@@ -24,7 +25,7 @@ export async function reserve(shopId: string, d: z.infer<typeof booking>) {
   const startsAt = new Date(d.startsAt);
   const endsAt = new Date(startsAt.getTime() + d.minutes * 60000);
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "Shop" WHERE "id"=${shopId} FOR UPDATE`;
+    await lockShop(tx, shopId);
     const prev = await tx.restaurantReservation.findUnique({
       where: { shopId_requestKey: { shopId, requestKey: d.requestKey } }
     });

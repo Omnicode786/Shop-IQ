@@ -1,3 +1,4 @@
+import { lockShop } from "@/lib/restaurant/lock";
 import { z } from "zod";
 import { booking, bookingMove, reserve, moveBooking } from "@/lib/restaurant/reservations";
 import { prisma } from "@/lib/prisma";
@@ -110,9 +111,12 @@ export async function POST(req: Request) {
     if (data.action === "dish") await addDish(user.shopId, data);
     if (data.action === "direct") await directMode(user.shopId, data.open);
     if (data.action === "availability") {
-      const r = await prisma.restaurantDish.updateMany({
+      const r = await prisma.$transaction(async tx => {
+        await lockShop(tx, user.shopId);
+        return tx.restaurantDish.updateMany({
         where: { shopId: user.shopId, id: data.id },
         data: { active: data.active }
+      });
       });
       if (!r.count) throw new DiningError("Dish not found.", 404);
     }

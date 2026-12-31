@@ -1,3 +1,4 @@
+import {reserve} from "../src/lib/restaurant/reservations";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";import {PrismaClient} from "@prisma/client";import bcrypt from "bcryptjs";
 import {assertLocalDemoTarget} from "../prisma/seed-guard";
@@ -15,6 +16,8 @@ async function run(){const pass=randomUUID(),hash=await bcrypt.hash(pass,4);
  assert.equal((await patch("RETAIL")).status,409);await db.restaurantReservation.updateMany({where:{shopId:shop.id},data:{state:"CANCELLED"}});
  await db.restaurantProfile.create({data:{shopId:shop.id,publicCode:randomUUID(),directOpen:true}});assert.equal((await patch("RETAIL")).status,200);
  assert.equal((await db.restaurantProfile.findUniqueOrThrow({where:{shopId:shop.id}})).directOpen,false);assert.equal((await db.product.findUniqueOrThrow({where:{id:p.id}})).stockQty,3);
- console.log("PASS role-gated model change, allocated bin and open booking guards, direct intake closes, stock preserved");
+ await assert.rejects(reserve(shop.id,{action:"book",guest:"QA",table:"T2",party:2,minutes:60,startsAt:new Date(Date.now()+86400000).toISOString(),requestKey:randomUUID()}),/Restaurant unavailable/);
+ assert.equal(await db.restaurantReservation.count({where:{shopId:shop.id,state:"BOOKED"}}),0);
+ console.log("PASS stale reservation blocked, role-gated model change, allocated bin and open booking guards, direct intake closes, stock preserved");
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>db.$disconnect());
