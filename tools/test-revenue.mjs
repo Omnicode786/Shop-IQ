@@ -69,6 +69,6 @@ test('source wiring uses the tested policies at the actual server and sign-in bo
   assert.match(text('src/lib/ai/index.ts'), /providerAttempts >= maxProviderAttempts/);
   assert.match(text('src/app/api/ai/chat/route.ts'), /text\.length > maxQuestionLength/);
   assert.match(text('src/app/api/ai/chat/route.ts'), /error instanceof AiCapacityError/);
-  assert.match(text('src/components/auth/login-form.tsx'), /process\.env\.NODE_ENV !== "production"/);
+  assert.doesNotMatch(text('src/components/auth/login-form.tsx'), /demo12345|owner@shopiq\.dev|staff@shopiq\.dev/);
 });
 
