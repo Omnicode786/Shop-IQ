@@ -13,7 +13,7 @@
     "seed:alam": "tsx prisma/seed-alam-general-store.ts",
     "seed:imtiaz": "tsx prisma/seed-imtiaz.ts",
     "seed:kiryana": "tsx prisma/seed-kiryana.ts",
-    "typecheck": "tsc --noEmit --incremental false",
+    "typecheck": "next typegen && tsc --noEmit --incremental false",
     "test": "node tools/check-workspace-suite.mjs",
     "test:workflows": "node tools/check-workspace-suite.mjs http",
     "security:audit": "npm audit --omit=dev --audit-level=high"
