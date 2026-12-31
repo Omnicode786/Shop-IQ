@@ -39,6 +39,8 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
   const closeTimer = useRef<number | null>(null);
   const originElementRef = useRef<Element | null>(null);
   const closeFromKeyboardRef = useRef<() => void>(() => {});
+  const [delivery,setDelivery]=useState<"ORDERED"|"PARTIAL"|"RECEIVED">("RECEIVED");
+  const [arrived,setArrived]=useState(""),orderRef=useRef("");
   const [createSupplier, setCreateSupplier] = useState(false);
   const [receiveMode, setReceiveMode] = useState<"base" | "pack">("base");
   const [loading, setLoading] = useState(false);
@@ -60,8 +62,9 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
   const suggestedCost = selectedProduct ? Number(selectedProduct.costPrice || 0) : 0;
   const unitCost = Math.max(0, Number(form.unitCost || 0) || suggestedCost);
   const total = unitCost * quantity;
-  const paid = Math.min(Math.max(0, Number(form.paidAmount || 0)), total);
-  const due = Math.max(0, total - paid);
+  const accrued=delivery==="ORDERED"?0:delivery==="PARTIAL"?Math.min(quantity,Math.max(0,Number(arrived)||0))*unitCost:total;
+  const paid = Math.min(Math.max(0, Number(form.paidAmount || 0)), accrued);
+  const due = Math.max(0, accrued - paid);
 
   useEffect(() => {
     if (!open) return;
@@ -91,7 +94,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
   }, [selectedProduct]);
 
   function resetForm() {
-    setCreateSupplier(false);
+    setCreateSupplier(false);setDelivery('RECEIVED');setArrived('');orderRef.current='';
     setForm({
       supplierId: "",
       supplierName: "",
@@ -179,6 +182,9 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
       return;
     }
 
+    if(delivery==="PARTIAL"&&(!Number.isInteger(Number(arrived))||Number(arrived)<=0||Number(arrived)>=quantity)){stopWithMessage("Enter the units actually delivered, between zero and the ordered quantity. For all units choose Received.");return;}
+    if(delivery!=="ORDERED"&&Number(form.paidAmount)>accrued){stopWithMessage("Paid amount cannot exceed the value of goods received.");return;}
+    if(!orderRef.current)orderRef.current="PUR-"+crypto.randomUUID();
     setLoading(true);
     setMessage(null);
     try {
@@ -199,6 +205,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
         const supplierData = await supplierResponse.json().catch(() => ({}));
         if (!supplierResponse.ok) throw new Error(supplierData.error || "Unable to create supplier.");
         supplierId = supplierData.supplier?.id;
+        if(supplierId){const saved=supplierId;setForm(current=>({...current,supplierId:saved}));setCreateSupplier(false);}
         toast.success("Supplier created successfully.");
       }
 
@@ -209,17 +216,17 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          supplierId,
+          supplierId, purchaseNo:orderRef.current, status:delivery,
           paidAmount: paid,
           notes: form.notes,
-          items: [{ productId: form.productId, quantity: finalQuantity, unitCost: finalUnitCost }]
+          items: [{ productId: form.productId, quantity: finalQuantity, unitCost: finalUnitCost, receivedQuantity:delivery==='PARTIAL'?Number(arrived)*(receiveMode==='pack'?(selectedProduct?.packSize||1):1):undefined }]
         }),
         cache: "no-store"
       });
       const purchaseData = await purchaseResponse.json().catch(() => ({}));
       if (!purchaseResponse.ok) throw new Error(purchaseData.error || "Unable to create purchase.");
 
-      toast.success("Purchase received successfully.");
+      toast.success(delivery==="ORDERED"?"Order saved. No stock has arrived yet.":"Goods received and stock updated.");
       close({ force: true, resetAfter: true });
       router.refresh();
     } catch (error: any) {
@@ -247,7 +254,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
             <form onSubmit={submit} noValidate>
               <div className="crud-modal-heading">
                 <div className="min-w-0">
-                  <p id="purchase-flow-title" className="text-lg font-semibold tracking-normal">Guided stock receiving</p>
+                  <p id="purchase-flow-title" className="text-lg font-semibold tracking-normal">Purchase or receive stock</p>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">Create the supplier and purchase intake without leaving this page.</p>
                 </div>
                 <Button type="button" variant="outline" size="icon" onClick={() => close()} title="Close purchase flow">
@@ -256,6 +263,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
               </div>
               {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
               <div className="crud-modal-body">
+                <label className="crud-field mb-3"><span className="crud-field-label">What happened?</span><select className="form-select" value={delivery} onChange={e=>setDelivery(e.target.value as typeof delivery)}><option value="RECEIVED">All goods arrived</option><option value="ORDERED">Place order · nothing arrived</option><option value="PARTIAL">Part of the order arrived</option></select></label>
                 <div className="billing-flow-steps">
                   <section className="billing-flow-section">
                     <div className="billing-flow-section-title">
@@ -316,9 +324,10 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
                         </select>
                       </label>
                       <label className="crud-field">
-                        <span className="crud-field-label">{receiveMode === "pack" ? "Packs qty" : "Quantity"}</span>
+                        <span className="crud-field-label">{delivery==="PARTIAL"?"Ordered quantity":receiveMode === "pack" ? "Packs qty" : "Quantity"}</span>
                         <Input type="number" min={1} value={form.quantity} onChange={(event) => update("quantity", event.target.value)} />
                       </label>
+                      {delivery==="PARTIAL"&&<label className="crud-field"><span className="crud-field-label">Actually arrived ({receiveMode==="pack"?selectedProduct?.packUnit||"packs":selectedProduct?.unit||"units"})</span><Input type="number" min={1} max={quantity-1} value={arrived} onChange={e=>setArrived(e.target.value)}/></label>}
                       <label className="crud-field">
                         <span className="crud-field-label">{receiveMode === "pack" ? "Cost per pack" : "Unit cost"}</span>
                         <Input type="number" min={0} value={form.unitCost} onChange={(event) => update("unitCost", event.target.value)} />
@@ -334,12 +343,12 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
                     <div className="grid gap-3 sm:grid-cols-[0.7fr_0.9fr_1.4fr]">
                       <label className="crud-field">
                         <span className="crud-field-label">Paid amount</span>
-                        <Input type="number" min={0} value={form.paidAmount} onChange={(event) => update("paidAmount", event.target.value)} />
+                        <Input type="number" min={0} disabled={delivery==="ORDERED"} value={delivery==="ORDERED"?"0":form.paidAmount} onChange={(event) => update("paidAmount", event.target.value)} />
                       </label>
                       <div className="billing-total-card">
                         <span>Total</span>
                         <strong>{money(total)}</strong>
-                        <small>{due > 0 ? `${money(due)} payable` : "Fully paid"}</small>
+                        <small>{delivery==="ORDERED"?"No payable until delivery":due > 0 ? `${money(due)} payable` : "Fully paid"}</small>
                       </div>
                       <label className="crud-field">
                         <span className="crud-field-label">Notes</span>
@@ -350,7 +359,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
                 </div>
               </div>
               <div className="crud-modal-footer">
-                <Button disabled={loading}>{loading ? "Receiving stock..." : "Receive stock"}</Button>
+                <Button disabled={loading}>{loading ? "Saving..." : delivery==="ORDERED"?"Place order":"Record delivery"}</Button>
                 <Button type="button" variant="outline" onClick={() => close()}>Cancel</Button>
               </div>
             </form>

@@ -1,3 +1,4 @@
+import { PurchaseDelivery } from "@/components/warehouse/purchase-delivery";
 import { WorkSummary } from "@/components/workspace/work-summary";
 import { Truck } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
@@ -39,7 +40,7 @@ export default async function Purchases({ searchParams: pendingParams }: { searc
   const [purchasesRaw, purchasesTotal, purchaseMetrics, suppliersRaw, productsRaw, openPurchasesRaw] = await Promise.all([
     prisma.purchase.findMany({ where: purchaseWhere, include: { supplier: true, _count: { select: { items: true } } }, orderBy: { purchaseDate: "desc" }, skip: table.skip, take: table.take }),
     prisma.purchase.count({ where: purchaseWhere }),
-    prisma.purchase.aggregate({ where: { shopId: user!.shopId, status: { notIn: ["PAYMENT_OUT", "REFUND_IN"] } }, _sum: { total: true, dueAmount: true }, _count: true }),
+    prisma.purchase.aggregate({ where: { shopId: user!.shopId, status: { notIn: ["PAYMENT_OUT", "REFUND_IN", "CANCELLED"] } }, _sum: { total: true, dueAmount: true }, _count: true }),
     prisma.supplier.findMany({ where: { shopId: user!.shopId, status: "ACTIVE" }, orderBy: { name: "asc" } }),
     prisma.product.findMany({ where: { shopId: user!.shopId }, orderBy: { name: "asc" } }),
     prisma.purchase.findMany({ where: { shopId: user!.shopId, status: { notIn: ["CANCELLED", "PAYMENT_OUT", "REFUND_IN"] }, dueAmount: { gt: 0 }, supplierId: { not: null } }, include: { supplier: true }, orderBy: { purchaseDate: "desc" }, take: 250 })
@@ -80,7 +81,7 @@ export default async function Purchases({ searchParams: pendingParams }: { searc
           badge="Receiving desk"
           stats={[
             { label: "Purchases", value: purchaseCount },
-            { label: "Purchased value", value: money(total) },
+            { label: "Order value", value: money(total) },
             { label: "Suppliers", value: suppliers.length }
           ]}
         />
@@ -97,14 +98,15 @@ export default async function Purchases({ searchParams: pendingParams }: { searc
       </div>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         <MetricCard icon={Truck} title="Purchases" value={purchaseCount} />
-        <MetricCard icon={Truck} title="Purchased value" value={money(total)} tone="violet" />
+        <MetricCard icon={Truck} title="Order value" value={money(total)} tone="violet" />
         <MetricCard icon={Truck} title="Open payable" value={money(due)} tone="rose" />
       </div>
       </WorkSummary>
+      {canCreatePurchase && <PurchaseDelivery />}
       <div className="mt-6">
         <CrudManager
           title="Purchases"
-          description="Create one-line stock intakes, update payable state and cancel received purchases with stock reversal."
+          description="Place an order or record a delivery. For a part delivery, choose Receive an existing order and enter the actual quantities."
           endpoint="/api/purchases"
           rows={purchases}
           pagination={paginationMeta(table, purchasesTotal)}
