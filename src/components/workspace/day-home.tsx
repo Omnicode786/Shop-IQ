@@ -31,7 +31,7 @@ export async function DayHome() {
     signals = [
       warehouse ? {label:"Stock movements today",urdu:"Aaj ki stock entries",value:count,icon:"transfer",href:"warehouse"}
         : {label:user.role==="STAFF" ? "Your bills today" : "Bills today",urdu:user.role==="STAFF" ? "Aaj ke aapke bill" : "Aaj ke bill",value:count,icon:"bills",href:"billing?period=today"},
-      {label:"Items running low",urdu:"Kam hota maal",value:low,icon:"stock",href:"products?stock=low"}
+      {label:"Items running low",urdu:"Kam hota maal",value:low,icon:"stock",href:user.role === "STAFF" ? "products?stock=low" : "restock"}
     ];
   }
   return <BusinessHome kind={kind} role={user.role} firstName={user.name.trim().split(/\s+/)[0]} signals={signals}
