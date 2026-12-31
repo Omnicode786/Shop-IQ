@@ -8,6 +8,7 @@ import { Reservations, type Booking } from "./reservations";
 import { Cart, type Row, type Dish } from "./cart";
 import { formatRs, type State, type Recipe, type Modifier } from "@/lib/restaurant/menu";
 import { PrintLink } from "@/components/printing/print-link";
+import { useDiningWords } from "./words";
 import "./workspace.css";
 type Ticket = {
   id: string;
@@ -45,9 +46,11 @@ const next: Partial<Record<State, [State, string]>> = {
 function Share({ code }: { code: string }) {
   const [url, setUrl] = useState("");
   const [qr, setQr] = useState("");
+  const [table, setTable] = useState("");
   useEffect(() => {
     let alive = true;
-    const address = location.origin + "/order/" + code;
+    const address =
+      location.origin + "/order/" + code + (table.trim() ? "?table=" + encodeURIComponent(table.trim()) : "");
     setUrl(address);
     QRCode.toDataURL(address, { width: 160, margin: 2 })
       .then((data) => {
@@ -57,21 +60,32 @@ function Share({ code }: { code: string }) {
     return () => {
       alive = false;
     };
-  }, [code]);
+  }, [code, table]);
   return (
     <div className="rk-share">
-      {qr && <img src={qr} width={120} height={120} alt="QR code for your pickup menu" />}
+      {qr && <img src={qr} width={120} height={120} alt="QR code for this restaurant menu" />}
       <div>
-        <strong>Scan to order pickup</strong>
+        <label>
+          Table QR (blank for pickup)
+          <input
+            aria-label="Table for QR code"
+            maxLength={24}
+            value={table}
+            placeholder="e.g. 4"
+            onChange={(e) => setTable(e.target.value)}
+          />
+        </label>
+        <strong>{table.trim() ? "Scan at table " + table.trim() : "Scan to order pickup"}</strong>
         <a href={url} target="_blank" rel="noreferrer">
           Open customer menu ↗
         </a>
-        <input aria-label="Share this pickup link" readOnly value={url} onFocus={(e) => e.target.select()} />
+        <input aria-label="Share this menu link" readOnly value={url} onFocus={(e) => e.target.select()} />
       </div>
     </div>
   );
 }
 export default function Restaurant({ role }: { role: "admin" | "staff" }) {
+  const { word } = useDiningWords();
   const params = useSearchParams();
   const tab = params.get("view") ?? "orders";
   const section = ["orders", "kitchen", "menu"].includes(tab) ? tab : "orders";
@@ -199,7 +213,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             </small>
           </div>
           <span className="rk-pill" data-state={t.state}>
-            {title[t.state]}
+            {word(title[t.state])}
           </span>
         </header>
         <ul>
@@ -218,18 +232,21 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
               disabled={busy}
               onClick={() => {
                 if (
-                  advance[0] === "CLOSED" &&
-                  !window.confirm(
-                    "Have you received " +
-                      formatRs(t.totalPaisa) +
-                      " in cash? This records the sale and a cash payment."
-                  )
+                  (t.state === "REQUESTED" &&
+                    t.tableLabel &&
+                    !window.confirm("Have you verified this request is from table " + t.tableLabel + "?")) ||
+                  (advance[0] === "CLOSED" &&
+                    !window.confirm(
+                      "Have you received " +
+                        formatRs(t.totalPaisa) +
+                        " in cash? This records the sale and a cash payment."
+                    ))
                 )
                   return;
                 void send({ action: "move", id: t.id, state: advance[0] }, title[advance[0]]);
               }}
             >
-              {advance[1]} <ArrowRight size={15} />
+              {word(advance[1])} <ArrowRight size={15} />
             </button>
           )}
           {["REQUESTED", "QUEUED"].includes(t.state) && (
@@ -240,26 +257,26 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                   void send({ action: "move", id: t.id, state: "DECLINED" }, "Ticket declined.");
               }}
             >
-              Decline
+              {word("Decline")}
             </button>
           )}
           {!["REQUESTED", "DECLINED", "CLOSED"].includes(t.state) && (
-            <PrintLink kind="kitchen" id={t.id} label="Kitchen slip" />
+            <PrintLink kind="kitchen" id={t.id} label={word("Kitchen slip")} />
           )}
-          {t.state === "CLOSED" && <PrintLink kind="restaurant-receipt" id={t.id} label="Print receipt" />}
+          {t.state === "CLOSED" && <PrintLink kind="restaurant-receipt" id={t.id} label={word("Print receipt")} />}
         </footer>
       </article>
     );
   }
   return (
-    <main className="rk">
+    <section className="rk" aria-label="Restaurant counter workspace">
       <header className="rk-head">
         <span className="rk-mark">
           <Utensils />
         </span>
         <div>
           <small>SHOP-IQ / RESTAURANT</small>
-          <h1>Restaurant counter</h1>
+          <h1>{word("Restaurant counter")}</h1>
         </div>
       </header>
       <nav className="rk-tabs" aria-label="Restaurant workspace">
@@ -276,7 +293,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             href={"/" + role + "/restaurant?view=" + id}
           >
             <Icon size={18} />
-            {label}
+            {word(label)}
           </Link>
         ))}
       </nav>
@@ -294,15 +311,15 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
       {data && section === "orders" && (
         <section className="rk-panel">
           <header>
-            <h2>Naya order</h2>
-            <small>Choose dishes, then send to kitchen.</small>
+            <h2>{word("New order")}</h2>
+            <small>{word("Choose dishes, then send to kitchen.")}</small>
           </header>
           <div className="rk-fields">
             <label>
-              Order type
+              {word("Order type")}
               <select value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="TAKEAWAY">Takeaway</option>
-                <option value="DINE_IN">Dine in</option>
+                <option value="TAKEAWAY">{word("Takeaway")}</option>
+                <option value="DINE_IN">{word("Dine in")}</option>
               </select>
             </label>
             {kind === "DINE_IN" && (
@@ -314,7 +331,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           </div>
           <Cart rows={cart} onChange={setCart} menu={data.menu} />
           <details>
-            <summary>Customer & loyalty</summary>
+            <summary>{word("Customer & loyalty")}</summary>
             <label>
               Customer
               <select value={customer} onChange={(e) => setCustomer(e.target.value)}>
@@ -335,7 +352,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             onClick={addTicket}
           >
             <ChefHat size={18} />
-            Send to kitchen
+            {word("Send to kitchen")}
           </button>
           {uncertain.current && !busy && error && (
             <button
@@ -355,7 +372,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
       {data && section === "kitchen" && (
         <section className="rk-panel">
           <header>
-            <h2>Kitchen board</h2>
+            <h2>{word("Kitchen board")}</h2>
             <small>
               <Clock size={14} /> Refreshes every 10 seconds
             </small>
@@ -365,8 +382,8 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           ) : (
             <div className="rk-empty">
               <ChefHat />
-              <h3>No open tickets</h3>
-              <Link href={"/" + role + "/restaurant?view=orders"}>Take an order</Link>
+              <h3>{word("No open tickets")}</h3>
+              <Link href={"/" + role + "/restaurant?view=orders"}>{word("Take an order")}</Link>
             </div>
           )}
           <details>
@@ -384,7 +401,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           {data.manager && (
             <details ref={dishEditor}>
               <summary>
-                <Plus size={15} /> {edit ? "Edit dish" : "Add a dish"}
+                <Plus size={15} /> {word(edit ? "Edit dish" : "Add a dish")}
               </summary>
               <div className="rk-fields">
                 <label>
@@ -409,7 +426,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                 </label>
               </div>
               <details>
-                <summary>Ingredients per serving</summary>
+                <summary>{word("Ingredients per serving")}</summary>
                 <small>Use your stock unit, e.g. grams for rice. Stock reduces when cooking starts.</small>
                 <div className="rk-fields">
                   <select aria-label="Ingredient" value={ingredient} onChange={(e) => setIngredient(e.target.value)}>
@@ -450,7 +467,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                 ))}
               </details>
               <details>
-                <summary>Optional add-ons</summary>
+                <summary>{word("Optional add-ons")}</summary>
                 <div className="rk-fields">
                   <input
                     aria-label="Option name"
@@ -551,10 +568,11 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           {data.manager && (
             <details>
               <summary>
-                <Share2 size={16} /> Pickup link & QR
+                <Share2 size={16} /> Table & pickup QR
               </summary>
               <p className="rk-note">
-                Customers request pickup. Your team accepts each order. Payment is collected at the counter.
+                Customers request pickup or order from a table. Your team verifies each request. Payment is collected at
+                the counter.
               </p>
               {data.profile?.directOpen && <Share code={data.profile.publicCode} />}
               <button
@@ -572,6 +590,6 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           )}
         </section>
       )}
-    </main>
+    </section>
   );
 }

@@ -51,14 +51,28 @@ async function go() {
   const auth = await http("/api/auth/login", "POST", { email, password: psw });
   assert.equal(auth.res.status, 200, "server must use same disposable DB");
   const cookie = auth.res.headers.get("set-cookie")!.split(";")[0];
-  const staffEmail = "staff-"+tag+"@example.invalid";
-  const peerEmail = "peer-"+tag+"@example.invalid";
-  const hash = await bcrypt.hash(psw,5);
-  await db.user.create({data:{shopId:shop.id,role:"STAFF",name:"QA cashier",email:staffEmail,passwordHash:hash}});
-  await db.shop.create({data:{name:"Other fictional cafe",city:"Karachi",businessType:"RESTAURANT",users:{create:{role:"ADMIN",name:"Another owner",email:peerEmail,passwordHash:hash}}}});
-  async function signIn(address:string){const r=await http("/api/auth/login","POST",{email:address,password:psw});assert.equal(r.res.status,200);return r.res.headers.get("set-cookie")!.split(";")[0]}
-  const staff=await signIn(staffEmail), peer=await signIn(peerEmail);
-  assert.equal((await http("/api/restaurant","POST",{action:"direct",open:true},staff)).res.status,403);
+  const staffEmail = "staff-" + tag + "@example.invalid";
+  const peerEmail = "peer-" + tag + "@example.invalid";
+  const hash = await bcrypt.hash(psw, 5);
+  await db.user.create({
+    data: { shopId: shop.id, role: "STAFF", name: "QA cashier", email: staffEmail, passwordHash: hash }
+  });
+  await db.shop.create({
+    data: {
+      name: "Other fictional cafe",
+      city: "Karachi",
+      businessType: "RESTAURANT",
+      users: { create: { role: "ADMIN", name: "Another owner", email: peerEmail, passwordHash: hash } }
+    }
+  });
+  async function signIn(address: string) {
+    const r = await http("/api/auth/login", "POST", { email: address, password: psw });
+    assert.equal(r.res.status, 200);
+    return r.res.headers.get("set-cookie")!.split(";")[0];
+  }
+  const staff = await signIn(staffEmail),
+    peer = await signIn(peerEmail);
+  assert.equal((await http("/api/restaurant", "POST", { action: "direct", open: true }, staff)).res.status, 403);
   const action = async (body: any) => http("/api/restaurant", "POST", body, cookie);
   const get = async () => (await http("/api/restaurant", "GET", undefined, cookie)).data;
   const stock = await db.product.create({
@@ -94,9 +108,11 @@ async function go() {
   assert.equal(ob.res.status, 200);
   assert.equal(oa.data.id, ob.data.id);
   const id = oa.data.id;
-  assert.equal((await http("/api/restaurant","POST",{action:"move",id,state:"COOKING"},peer)).res.status,404);
-  const kitchen=await http("/print/kitchen/"+id,"GET",undefined,staff);assert.equal(kitchen.res.status,200);
-  const otherSlip=await http("/print/kitchen/"+id,"GET",undefined,peer);assert(!String(otherSlip.data).includes("Doodh chai"));
+  assert.equal((await http("/api/restaurant", "POST", { action: "move", id, state: "COOKING" }, peer)).res.status, 404);
+  const kitchen = await http("/print/kitchen/" + id, "GET", undefined, staff);
+  assert.equal(kitchen.res.status, 200);
+  const otherSlip = await http("/print/kitchen/" + id, "GET", undefined, peer);
+  assert(!String(otherSlip.data).includes("Doodh chai"));
   const move = (state: string) => action({ action: "move", id, state });
   assert.equal((await move("CLOSED")).res.status, 409);
   assert.equal((await action({ ...order, tableLabel: "5" })).res.status, 409);
@@ -125,13 +141,29 @@ async function go() {
   assert(!("recipe" in menu.data.menu[0]));
   assert.equal((await http("/order/" + publicCode)).res.status, 200);
   const key = randomUUID();
-  const request = { requestKey: key, cart: [{ dishId: dish.id, quantity: 4 }] };
+  const request = { requestKey: key, expectedPaisa: 63800, cart: [{ dishId: dish.id, quantity: 4 }] };
   const oa2 = await http(pub, "POST", request);
   assert.equal(oa2.res.status, 200);
   assert.equal(oa2.data.state, "REQUESTED");
   assert.equal(await db.invoice.count({ where: { shopId: shop.id } }), 1);
   assert.equal((await http(pub, "POST", request)).data.reference, oa2.data.reference);
-  const publicTicket = await db.restaurantTicket.findFirstOrThrow({ where: { shopId: shop.id, kind: "DIRECT" } });
+  assert.equal((await http(pub, "POST", { ...request, requestKey: randomUUID(), expectedPaisa: 1 })).res.status, 409);
+  const tableQR = await http(pub, "POST", {
+    requestKey: randomUUID(),
+    expectedPaisa: 15950,
+    tableLabel: "A3",
+    cart: [{ dishId: dish.id, quantity: 1 }]
+  });
+  assert.equal(tableQR.res.status, 200);
+  assert.equal(tableQR.data.state, "REQUESTED");
+  const tableRequest = await db.restaurantTicket.findFirstOrThrow({
+    where: { shopId: shop.id, kind: "DIRECT", tableLabel: "A3" }
+  });
+  assert.equal(tableRequest.state, "REQUESTED");
+  assert.equal((await action({ action: "move", id: tableRequest.id, state: "QUEUED" })).res.status, 200);
+  const publicTicket = await db.restaurantTicket.findFirstOrThrow({
+    where: { shopId: shop.id, kind: "DIRECT", tableLabel: null }
+  });
   assert.equal((await action({ action: "move", id: publicTicket.id, state: "QUEUED" })).res.status, 200);
   assert.equal((await action({ action: "move", id: publicTicket.id, state: "COOKING" })).res.status, 409);
   assert.equal((await db.product.findUniqueOrThrow({ where: { id: stock.id } })).stockQty, 300);

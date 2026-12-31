@@ -1,10 +1,20 @@
 "use client";
+import { useDiningWords } from "./words";
+import { DisplayLanguage } from "@/components/workspace/display-language";
 import { useEffect, useRef, useState } from "react";
 import { ShoppingBag, CheckCircle } from "lucide-react";
-import { Cart, type Dish, type Row } from "./cart";
+import { Cart, describe, type Dish, type Row } from "./cart";
 import { formatRs } from "@/lib/restaurant/menu";
 import "./workspace.css";
-export default function Pickup({ code }: { code: string }) {
+export default function Page(props: { code: string; table: string }) {
+  return (
+    <DisplayLanguage>
+      <Pickup {...props} />
+    </DisplayLanguage>
+  );
+}
+function Pickup({ code, table }: { code: string; table: string }) {
+  const { word, toggle, language } = useDiningWords();
   const api = "/api/restaurant/order/" + encodeURIComponent(code);
   const [menu, setMenu] = useState<Dish[]>();
   const [shop, setShop] = useState("");
@@ -13,8 +23,13 @@ export default function Pickup({ code }: { code: string }) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<{ reference: string; state: string; totalPaisa: number }>();
   const lock = useRef(false);
-  const [attempt, setAttempt] = useState<{ requestKey: string; cart: Row[] } | null>(null);
-  const key = "shopiq:pickup-pending:" + code;
+  const [attempt, setAttempt] = useState<{
+    requestKey: string;
+    cart: Row[];
+    expectedPaisa: number;
+    tableLabel?: string;
+  } | null>(null);
+  const key = "shopiq:pickup-pending:" + code + ":" + table;
   useEffect(() => {
     let mounted = true;
     try {
@@ -48,7 +63,12 @@ export default function Pickup({ code }: { code: string }) {
     lock.current = true;
     setBusy(true);
     setError("");
-    const data = attempt ?? { requestKey: crypto.randomUUID(), cart };
+    const data = attempt ?? {
+      requestKey: crypto.randomUUID(),
+      cart,
+      expectedPaisa: cart.reduce((n, row) => n + row.quantity * describe(menu ?? [], row).price, 0),
+      ...(table ? { tableLabel: table } : {})
+    };
     setAttempt(data);
     try {
       sessionStorage.setItem(key, JSON.stringify(data));
@@ -89,9 +109,12 @@ export default function Pickup({ code }: { code: string }) {
           <ShoppingBag />
         </span>
         <div>
-          <small>DIRECT PICKUP</small>
+          <small>{table ? "TABLE " + table : "DIRECT PICKUP"}</small>
           <h1>{shop || "Pickup menu"}</h1>
         </div>
+        <button type="button" onClick={toggle} aria-label="Change display language">
+          {language === "en" ? "Roman Urdu" : "English"}
+        </button>
       </header>
       {error && (
         <p className="rk-alert" role="alert">
@@ -106,7 +129,9 @@ export default function Pickup({ code }: { code: string }) {
             {saved.state === "DECLINED"
               ? "This request was declined."
               : saved.state === "REQUESTED"
-                ? "Ask the counter to confirm your pickup."
+                ? table
+                  ? "Ask staff to confirm your table request."
+                  : "Ask the counter to confirm your pickup."
                 : "Your request has been processed."}
           </p>
           <p>{formatRs(saved.totalPaisa)} · Pay the restaurant in person</p>
@@ -114,7 +139,10 @@ export default function Pickup({ code }: { code: string }) {
       ) : menu ? (
         <div className="rk-panel">
           <p className="rk-note">
-            Choose your dishes. The restaurant confirms pickup at the counter. No payment is taken here.
+            {table
+              ? "Ordering for table " + table + ". Staff will confirm your table before preparation."
+              : "Choose your dishes. The restaurant confirms pickup at the counter."}{" "}
+            No payment is taken here.
           </p>
           <fieldset disabled={busy || !!attempt}>
             <Cart rows={cart} onChange={setCart} menu={menu} />
@@ -125,7 +153,13 @@ export default function Pickup({ code }: { code: string }) {
             </p>
           )}
           <button className="rk-main" disabled={busy || !cart.length} onClick={send}>
-            {busy ? "Sending…" : attempt ? "Check my request" : "Request pickup"}
+            {busy
+              ? "Sending…"
+              : attempt
+                ? word("Check my request")
+                : table
+                  ? word("Request table order")
+                  : word("Request pickup")}
           </button>
         </div>
       ) : !error ? (
