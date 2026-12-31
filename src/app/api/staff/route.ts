@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import {newPassword} from "@/lib/account-input";
 import { getCurrentUser } from "@/lib/auth";
 import { apiError, forbidden, unauthorized } from "@/lib/api-response";
 import { can, canCreateStaffRole } from "@/lib/permissions";
@@ -12,7 +13,7 @@ const selectUser = { id: true, name: true, email: true, role: true, status: true
 const staffSchema = z.object({
   name: requiredText("Name"),
   email: z.string().trim().email().toLowerCase(),
-  password: z.string().min(8, "Password must be at least 8 characters.").default("demo12345"),
+  password: newPassword,
   role: z.enum(["ADMIN", "MANAGER", "STAFF"]).default("STAFF"),
   status: z.enum(["ACTIVE", "INVITED", "SUSPENDED"]).default("ACTIVE"),
   designation: optionalText(120),

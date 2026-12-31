@@ -25,7 +25,11 @@ try{
  await page.getByRole("textbox",{name:"Your name"}).fill("Zara QA");
  await page.getByRole("textbox",{name:"Email"}).fill(email);
  await page.getByLabel(/Password \(at least/).fill(fixturePass);
- await page.getByRole("button",{name:"Create workspace"}).click();
+ const ok=await page.locator("form").evaluate(f=>Array.from(f.elements).filter(e=>e.validity&&!e.validity.valid).map(e=>e.getAttribute("aria-label")));
+ assert.deepEqual(ok,[],"All signup fields valid");
+ const newAccount=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/auth/signup" && r.request().method()==="POST",{timeout:85000});
+ await page.getByRole("button",{name:"Create workspace"}).click({noWaitAfter:true});
+ const sign=await newAccount;if(!sign.ok())throw Error("Signup HTTP "+sign.status()+" "+String((await sign.json()).error).slice(0,140));
  await page.waitForURL("**/admin/setup");await text("What kind of business do you run?");
  console.log("Signup saved and setup shown");await shot("01-business-setup");await width();
  assert.equal(await page.getByRole("button",{name:"Open my workspace"}).isDisabled(),true);

@@ -8,7 +8,7 @@ test("Seven presets expose three daily actions without losing permitted old tool
    const {root,actions,items}=navigationFor(kind,role);const paths=items.map(i=>i.module);
    assert.equal(root,role==="STAFF"?"/staff/":"/admin/");assert.equal(actions.length,3);
    assert.equal(new Set(paths).size, paths.length);
-   for(const path of ["dashboard","products","customers","billing","payments","assistant","settings","overview"])assert.ok(paths.includes(path),kind+" "+path);
+   for(const path of ["dashboard","products","customers","billing","payments","assistant","settings","overview","shifts"])assert.ok(paths.includes(path),kind+" "+path);
    for(const path of ["purchases","suppliers","reports","staff","growth"])assert.equal(paths.includes(path),role!=="STAFF");
    assert.equal(paths.includes("setup"),role==="ADMIN");
    for(const a of actions) assert.ok(a.urdu && a.icon && a.label);

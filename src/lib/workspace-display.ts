@@ -50,7 +50,7 @@ export function navigationFor(kind: BusinessType | null, role: string) {
     default: actions = [sale, stock, customers];
   }
   const all = [home, ...actions, ...(kind === "WHOLESALE" && teamLead ? [transfer] : []), stock, bills, customers, dues,
-    ...(teamLead ? [purchase, suppliers, reports, d("growth", "Growth & loyalty", "Customer faiday", "growth"), users] : []), charts, assistant, settings, ...(owner ? [setup] : [])];
+    ...(teamLead ? [purchase, suppliers, reports, d("growth", "Growth & loyalty", "Customer faiday", "growth"), users] : []), charts, assistant, d("shifts", teamLead ? "Team shifts" : "My shifts", teamLead ? "Team ki shifts" : "Meri shifts", "bills"), settings, ...(owner ? [setup] : [])];
   const used = new Set<string>();
   return { root, actions, items: all.filter(link => !used.has(link.module) && !!used.add(link.module)) };
 }
