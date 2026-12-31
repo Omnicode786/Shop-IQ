@@ -9,6 +9,8 @@ on:
     branches:
       - main
       - develop
+      - feature/business-workspaces
+      - release/verified-workspaces
   workflow_dispatch:
 
 permissions:
