@@ -24,7 +24,7 @@ try{
  await page.getByRole("heading",{name:"Quick counter"}).waitFor();
  await page.getByRole("button",{name:/Brown tea pack/}).click();
  const input=page.getByPlaceholder("Scan barcode or type a name");await input.fill("TEA25");await input.press("Enter");
- await page.getByText("Rs 500",{exact:true}).waitFor();await snap("counter-cart-mobile");
+ await page.getByText("Rs 500",{exact:true}).waitFor();await page.getByRole("button",{name:/Brown tea pack/}).waitFor();await snap("counter-cart-mobile");
  await page.getByRole("button",{name:"Cash received · save bill"}).click();await page.getByText(/Cash sale saved/).waitFor();
  const receiptPromise=page.waitForEvent("popup");await page.getByRole("link",{name:/Print receipt/}).click();const popup=await receiptPromise;await popup.waitForLoadState("domcontentloaded");assert.match(popup.url(),/\/print\/invoice\//);await popup.getByText(/Brown tea pack/i).first().waitFor();await popup.close();
  await page.goto("/admin/warehouse?view=receive");await page.getByText("Add storage location",{exact:true}).click();await page.getByLabel("Location name").fill("Rack B");await page.getByRole("button",{name:"Add",exact:true}).click();await page.getByText("Location ready: Rack B").waitFor();
