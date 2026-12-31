@@ -1,4 +1,5 @@
 "use client";
+import { useDiningWords } from "./words";
 import { useState, useRef } from "react";
 import { CalendarDays } from "lucide-react";
 export type Booking = {
@@ -16,6 +17,7 @@ type Props = {
   send: (cmd: unknown, msg: string, onSaved?: () => void) => Promise<void>;
 };
 export function Reservations({ bookings, busy, send }: Props) {
+  const { word } = useDiningWords();
   const [guest, G] = useState("");
   const [table, T] = useState("");
   const [party, P] = useState("2");
@@ -47,7 +49,7 @@ export function Reservations({ bookings, busy, send }: Props) {
     <details>
       <summary>
         <CalendarDays size={16} />
-        Table bookings
+        {word("Table bookings")}
       </summary>
       <div className="rk-fields">
         <label>
@@ -81,7 +83,7 @@ export function Reservations({ bookings, busy, send }: Props) {
           }
           onClick={submit}
         >
-          Book table
+          {word("Book table")}
         </button>
       </div>
       {!bookings.length && <small>No upcoming bookings.</small>}

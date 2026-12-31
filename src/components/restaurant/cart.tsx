@@ -1,4 +1,5 @@
 "use client";
+import { useDiningWords } from "./words";
 import { useState } from "react";
 import { Plus, Minus, Utensils, ShoppingBag } from "lucide-react";
 import { formatRs, type Modifier, type Recipe } from "@/lib/restaurant/menu";
@@ -19,6 +20,7 @@ export function describe(menu: Dish[], row: Row) {
   };
 }
 export function Cart({ menu, rows, onChange }: { menu: Dish[]; rows: Row[]; onChange: (r: Row[]) => void }) {
+  const { word } = useDiningWords();
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
   function alter(dishId: string, modifier: string | undefined, qty: number) {
@@ -37,7 +39,7 @@ export function Cart({ menu, rows, onChange }: { menu: Dish[]; rows: Row[]; onCh
     <div className="rk-cart">
       <section>
         <label className="rk-label">
-          Find a dish
+          {word("Find a dish")}
           <input
             aria-label="Find a dish"
             placeholder="Biryani, chai…"
@@ -83,9 +85,9 @@ export function Cart({ menu, rows, onChange }: { menu: Dish[]; rows: Row[]; onCh
       </section>
       <section className="rk-basket">
         <h3>
-          <ShoppingBag size={19} /> Your order
+          <ShoppingBag size={19} /> {word("Your order")}
         </h3>
-        {!rows.length && <p className="rk-note">Tap a dish to add it here.</p>}
+        {!rows.length && <p className="rk-note">{word("Tap a dish to add it here.")}</p>}
         {rows.map((r) => {
           const item = describe(menu, r);
           return (

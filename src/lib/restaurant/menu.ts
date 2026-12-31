@@ -45,7 +45,14 @@ export const orderSchema = z
     cart: cartSchema
   })
   .strict();
-export const publicOrderSchema = z.object({ requestKey: z.string().uuid(), cart: cartSchema }).strict();
+export const publicOrderSchema = z
+  .object({
+    requestKey: z.string().uuid(),
+    cart: cartSchema,
+    tableLabel: z.string().trim().min(1).max(24).optional(),
+    expectedPaisa: z.number().int().min(1).max(1000000000)
+  })
+  .strict();
 export const stateSchema = z.enum(["REQUESTED", "QUEUED", "COOKING", "READY", "CLOSED", "DECLINED"]);
 export type State = z.infer<typeof stateSchema>;
 export type Modifier = z.infer<typeof modifiersSchema>[number];

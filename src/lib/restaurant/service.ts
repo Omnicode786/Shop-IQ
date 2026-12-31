@@ -151,7 +151,7 @@ export async function ticket(shopId: string, data: Order, publicCode?: string) {
     await lockShop(tx, shopId);
     const counter = "kind" in data ? data : null;
     const kind = counter?.kind ?? "DIRECT";
-    const label = kind === "DINE_IN" ? counter?.tableLabel : null;
+    const label = kind === "DINE_IN" ? counter?.tableLabel : publicCode ? data.tableLabel : null;
     if (kind === "DINE_IN" && !label) throw new DiningError("Choose a table.");
     const fingerprint = createHash("sha256")
       .update(JSON.stringify([kind, label ?? null, counter?.customerId ?? null, data.cart]))
@@ -199,6 +199,8 @@ export async function ticket(shopId: string, data: Order, publicCode?: string) {
       })),
       data.cart
     );
+    if ("expectedPaisa" in data && totalPaisa !== data.expectedPaisa)
+      throw new DiningError("Menu price changed. Refresh the menu and review your order.", 409);
     return tx.restaurantTicket.create({
       data: {
         shopId,
