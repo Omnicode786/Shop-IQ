@@ -34,7 +34,12 @@ export async function snapshot(shopId:string,q:string) {
 type Actor={id:string;shopId:string};
 export async function applyAction(user:Actor,data:z.infer<typeof payload>) {
   const shopId=user.shopId;
+  async function lockWorkspace(tx:Prisma.TransactionClient){
+    const rows=await tx.$queryRaw<{id:string}[]>`SELECT s.id FROM "Shop" s JOIN "User" u ON u."shopId"=s.id WHERE s.id=${shopId} AND u.id=${user.id} AND u.status='ACTIVE' AND u.role IN ('ADMIN','MANAGER') AND s."businessType" IN ('WAREHOUSE','WHOLESALE') FOR SHARE OF s,u`;
+    if(!rows.length)throw new DeskError("Workspace access changed. Refresh before recording stock.",409);
+  }
   if(data.kind==="LOCATION") return prisma.$transaction(async tx=>{
+    await lockWorkspace(tx);
     const nameKey=data.name.normalize("NFKC").toLowerCase();
     if(["floor","shop floor"].includes(nameKey)) throw new DeskError("Shop floor already exists.");
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${shopId+":locations"}, 0))`;
@@ -48,6 +53,7 @@ export async function applyAction(user:Actor,data:z.infer<typeof payload>) {
   const from=kind==="RECEIVE"?FLOOR:data.from, to=kind==="RECEIVE"||kind==="TRANSFER"?data.to:FLOOR;
   const signature=createHash("sha256").update(JSON.stringify([user.id,kind,productId,quantity,from,to,note,kind==="COUNT"?expectedSourceQty:null])).digest("hex");
   return prisma.$transaction(async tx=>{
+    await lockWorkspace(tx);
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${shopId+":"+requestId}, 0))`;
     const prior=await tx.warehouseMove.findUnique({where:{shopId_requestId:{shopId,requestId}},select:{...slipSelect,signature:true}});
     if(prior) {if(prior.signature!==signature) throw new DeskError("That reference belongs to a different movement.",409); const {signature:_,...slip}=prior;return {slip};}

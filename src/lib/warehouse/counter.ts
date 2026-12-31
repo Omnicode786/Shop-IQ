@@ -11,6 +11,8 @@ export async function chargeCash(user:{id:string;shopId:string},data:z.infer<typ
   if(new Set(ids).size!==ids.length) throw new DeskError("Each product must appear only once.");
   const invoiceNo="POS-"+data.requestId;
   return prisma.$transaction(async tx=>{
+    const active=await tx.$queryRaw<{id:string}[]>`SELECT s.id FROM "Shop" s JOIN "User" u ON u."shopId"=s.id WHERE s.id=${user.shopId} AND u.id=${user.id} AND u.status='ACTIVE' AND s."businessType" IN ('KIRYANA','RETAIL','WHOLESALE','APPAREL','ELECTRONICS') FOR SHARE OF s,u`;
+    if(!active.length)throw new DeskError("Workspace access changed. Refresh the counter.",409);
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${user.shopId+":"+invoiceNo}, 0))`;
     const prior=await tx.invoice.findUnique({where:{shopId_invoiceNo:{shopId:user.shopId,invoiceNo}},include:{items:{select:{productId:true,quantity:true}}}});
     if(prior){
