@@ -34,7 +34,8 @@ function invoicePaymentMethod(invoice: any) {
   return Number(invoice.paidAmount || 0) > 0 ? "CASH" : "";
 }
 
-export default async function Billing({ searchParams }: { searchParams?: TableSearchParams }) {
+export default async function Billing({ searchParams: pendingParams }: { searchParams?: Promise<TableSearchParams> }) {
+  const searchParams = await pendingParams;
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
   const invoiceFilters: any[] = [];
@@ -98,7 +99,7 @@ export default async function Billing({ searchParams }: { searchParams?: TableSe
   return (
     <>
       <SectionHeader title="Bills" description="Create a bill or find a previous sale." />
-      {todayOnly && <p className="sq-notice">Showing today’s bills. <Link className="font-semibold underline" href={workspacePath(user?.role,"billing")}>Show all bills</Link></p>}
+      {todayOnly && <p className="sq-notice">Showing todayâ€™s bills. <Link className="font-semibold underline" href={workspacePath(user?.role,"billing")}>Show all bills</Link></p>}
       <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero

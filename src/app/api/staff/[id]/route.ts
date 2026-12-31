@@ -21,10 +21,11 @@ const staffUpdateSchema = z.object({
   shift: nullableText(80),
   branchArea: nullableText(120),
   joiningDate: z.coerce.date().nullable().optional(),
-  permissions: z.record(z.any()).nullable().optional()
+  permissions: z.record(z.string(), z.any()).nullable().optional()
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   try {
     const user = await getCurrentUser();
     if (!user) return unauthorized();
@@ -47,7 +48,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(_: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_: Request, { params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   try {
     const user = await getCurrentUser();
     if (!user) return unauthorized();

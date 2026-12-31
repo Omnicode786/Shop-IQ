@@ -23,7 +23,8 @@ const paymentUpdateSchema = z.object({
   notes: nullableText(600)
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   try {
     const user = await getCurrentUser();
     if (!user) return unauthorized();
@@ -86,7 +87,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(request: Request, { params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   try {
     const user = await getCurrentUser();
     if (!user) return unauthorized();

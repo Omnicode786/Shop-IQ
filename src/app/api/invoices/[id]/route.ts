@@ -23,7 +23,7 @@ const invoiceUpdateSchema = z.object({
   channel: nullableText(80),
   promoCode: nullableText(80),
   receiptNo: nullableText(100),
-  paymentBreakdown: z.record(z.any()).nullable().optional(),
+  paymentBreakdown: z.record(z.string(), z.any()).nullable().optional(),
   notes: nullableText(600)
 });
 
@@ -71,7 +71,8 @@ async function cancelInvoice(user: { id: string; shopId: string }, invoiceId: st
   return NextResponse.json({ ok: true });
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   try {
     const user = await getCurrentUser();
     if (!user) return unauthorized();
@@ -168,7 +169,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(_: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_: Request, { params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   try {
     const user = await getCurrentUser();
     if (!user) return unauthorized();

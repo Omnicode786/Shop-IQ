@@ -21,7 +21,7 @@ const staffSchema = z.object({
   shift: optionalText(80),
   branchArea: optionalText(120),
   joiningDate: z.coerce.date().optional(),
-  permissions: z.record(z.any()).optional()
+  permissions: z.record(z.string(), z.any()).optional()
 });
 
 export async function GET() {

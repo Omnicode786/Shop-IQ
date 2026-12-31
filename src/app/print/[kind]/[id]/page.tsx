@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const metadata: Metadata = { title: "Print preview · Shop-IQ", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-export default async function PrintPage({ params }: { params: { kind: string; id: string } }) {
+export default async function PrintPage({ params: pendingParams }: { params: Promise<{ kind: string; id: string }> }) {
+  const params = await pendingParams;
   if (!isPrintKind(params.kind)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/login");

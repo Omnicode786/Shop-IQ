@@ -13,7 +13,7 @@ const emptyToNull = (value: unknown) => {
 };
 
 export const requiredText = (label: string, max = 160) =>
-  z.preprocess(emptyToUndefined, z.string({ required_error: `${label} is required.` }).trim().min(1, `${label} is required.`).max(max));
+  z.preprocess(emptyToUndefined, z.string({ error: `${label} is required.` }).trim().min(1, `${label} is required.`).max(max));
 
 export const optionalText = (max = 500) =>
   z.preprocess(emptyToUndefined, z.string().trim().max(max).optional());

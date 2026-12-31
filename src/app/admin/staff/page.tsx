@@ -10,7 +10,8 @@ import { prisma } from "@/lib/prisma";
 import { contains, dateRange, paginationMeta, readTableState, type TableSearchParams } from "@/lib/table-pagination";
 import { formatDate, toPlain } from "@/lib/utils";
 
-export default async function StaffPage({ searchParams }: { searchParams?: TableSearchParams }) {
+export default async function StaffPage({ searchParams: pendingParams }: { searchParams?: Promise<TableSearchParams> }) {
+  const searchParams = await pendingParams;
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
   const staffFilters: any[] = [];

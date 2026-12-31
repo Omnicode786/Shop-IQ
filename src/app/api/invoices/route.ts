@@ -28,7 +28,7 @@ const invoiceSchema = z.object({
   channel: optionalText(80),
   promoCode: optionalText(80),
   receiptNo: optionalText(100),
-  paymentBreakdown: z.record(z.any()).optional(),
+  paymentBreakdown: z.record(z.string(), z.any()).optional(),
   notes: optionalText(600),
   items: z.array(invoiceItemSchema).min(1, "Add at least one item.")
 });

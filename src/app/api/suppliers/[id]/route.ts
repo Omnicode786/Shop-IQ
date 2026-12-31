@@ -28,7 +28,8 @@ const supplierUpdateSchema = z.object({
   path: ["balanceAdjustmentReason"]
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   try {
     const user = await getCurrentUser();
     if (!user) return unauthorized();
@@ -69,7 +70,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(_: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_: Request, { params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   try {
     const user = await getCurrentUser();
     if (!user) return unauthorized();

@@ -16,7 +16,8 @@ function money(value: any) {
   return `PKR ${Number(value || 0).toLocaleString()}`;
 }
 
-export default async function ProductsPage({ searchParams }: { searchParams?: TableSearchParams }) {
+export default async function ProductsPage({ searchParams: pendingParams }: { searchParams?: Promise<TableSearchParams> }) {
+  const searchParams = await pendingParams;
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
   const productFilters: any[] = [];

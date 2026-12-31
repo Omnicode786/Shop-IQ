@@ -17,7 +17,8 @@ async function open(code: string) {
   if (!shop) throw new DiningError("Ordering is closed.", 404);
   return shop;
 }
-export async function GET(_: Request, { params }: { params: { code: string } }) {
+export async function GET(_: Request, { params: pendingParams }: { params: Promise<{ code: string }> }) {
+  const params = await pendingParams;
   try {
     const shop = await open(params.code);
     const menu = await prisma.restaurantDish.findMany({
@@ -34,7 +35,8 @@ export async function GET(_: Request, { params }: { params: { code: string } }) 
     return failure(e);
   }
 }
-export async function POST(req: Request, { params }: { params: { code: string } }) {
+export async function POST(req: Request, { params: pendingParams }: { params: Promise<{ code: string }> }) {
+  const params = await pendingParams;
   try {
     const shop = await open(params.code);
     const data = publicOrderSchema.parse(await readBody(req));
