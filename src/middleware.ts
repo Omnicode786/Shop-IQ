@@ -12,6 +12,7 @@ function dashboard(role: string) {
 }
 
 export async function middleware(req: NextRequest) {
+  if (/^\/(uploads|exports)(\/|$)/i.test(req.nextUrl.pathname)) return new NextResponse(null,{status:404,headers:{"Cache-Control":"private, no-store"}});
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = token ? await verifySessionToken(token) : null;
   const path = req.nextUrl.pathname;
@@ -39,4 +40,4 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/admin/:path*", "/staff/:path*", "/settings/:path*", "/login", "/signup"] };
+export const config = { matcher: ["/uploads/:path*", "/exports/:path*", "/admin/:path*", "/staff/:path*", "/settings/:path*", "/login", "/signup"] };
