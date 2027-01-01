@@ -27,21 +27,35 @@ try{
  await go("/signup");await see("Apna account banayein");await page.getByLabel("Business ka naam").fill("Roman locale test");
  await go("/login");await see("Welcome back");await page.getByLabel("Email",{exact:true}).fill("missing@demo.invalid");await page.getByLabel("Password",{exact:true}).fill("not-the-password");await page.getByRole("button",{name:"Sign in karein",exact:true}).click();await see("Email ya password theek nahi.");
  await page.getByLabel("Email",{exact:true}).fill("restaurant@demo.invalid");await page.getByLabel("Password",{exact:true}).fill(process.env.SHOPIQ_DEMO_PASSWORD);await page.getByRole("button",{name:"Sign in karein",exact:true}).click();await page.waitForURL("**/admin/dashboard");await lang("ur-Latn");
- await go("/admin/restaurant?view=menu");await see("Restaurant ka counter");await page.getByText("Khana add karein",{exact:true}).click();await page.getByLabel("Khanay ka naam").waitFor();await page.getByText("Har plate ke ingredients",{exact:true}).click();await page.getByText("Ingredient chunein",{exact:true}).first().waitFor({state:"attached"});await see("Doodh patti");
+ // The real editor starts with essential fields, with recipe details on its second tab.
+ await go("/admin/restaurant?view=menu");await see("Restaurant ka counter");await page.getByRole("button",{name:"Khana add karein",exact:true}).click();
+ const dish=page.getByRole("dialog",{name:"Khana add karein"});await dish.waitFor({state:"visible"});
+ await dish.getByLabel("Khanay ka naam",{exact:true}).waitFor({state:"visible"});await dish.getByLabel("Price · Rs",{exact:true}).waitFor({state:"visible"});
+ assert.equal(await dish.getByRole("button",{name:"Naam aur price"}).getAttribute("aria-pressed"),"true");
+ assert.equal(await dish.getByLabel("Ingredient",{exact:true}).isVisible(),false,"Recipe details should stay out of the essential form");
+ await dish.getByRole("button",{name:"Recipe aur extras",exact:true}).click();
+ await dish.getByText("Har plate ke ingredients",{exact:true}).waitFor({state:"visible"});
+ const ingredients=dish.getByLabel("Ingredient",{exact:true});await ingredients.waitFor({state:"visible"});assert.equal(await ingredients.locator('option[value=""]').innerText(),"Ingredient chunein");
+ await dish.getByRole("button",{name:"Close karein",exact:true}).click();await dish.waitFor({state:"hidden"});await see("Doodh patti");
  // Exercise the customer-facing menu language with the locally seeded restaurant, not a merchant.
  await api("/api/restaurant",{action:"direct",open:true});
  const info=await api("/api/restaurant");await go("/order/"+info.profile.publicCode+"?table=QA4");await page.getByText(/Payment yahan nahi hogi/).waitFor();await see("Doodh patti");
  const langs=page.getByRole("button",{name:"Zaban badlein"});await langs.click();await lang("en");await page.getByText(/No payment is taken here/).waitFor();await page.getByRole("button",{name:"Change display language"}).click();await lang("ur-Latn");
  await go("/admin/restaurant?view=kitchen");await see("Har 10 second baad update hota hai");
- await go("/admin/growth");await see("Customers ko wapas bulayein");await page.getByText("Offer banayein",{exact:true}).click();await page.getByLabel("Offer ki details").waitFor();
+ await go("/admin/growth");await see("Customers ko wapas bulayein");await page.getByRole("button",{name:"Offer banayein",exact:true}).click();
+ const offer=page.getByRole("dialog",{name:"Offer banayein"});await offer.waitFor({state:"visible"});await offer.getByLabel("Offer ki details",{exact:true}).waitFor({state:"visible"});
+ await offer.getByRole("button",{name:"Close karein",exact:true}).click();await offer.waitFor({state:"hidden"});
  await go("/admin/shifts");await page.getByRole("button",{name:"Agla hafta"}).waitFor();await see("Team ki shifts");
- await fixtureLogin("warehouse");await go("/admin/warehouse");await see("Godown ka counter");await page.getByText("Maal rakhne ki jagah add karein",{exact:true}).click();await page.getByLabel("Jagah ka naam").waitFor();
+ await fixtureLogin("warehouse");await go("/admin/warehouse");await see("Godown ka counter");await page.getByRole("button",{name:"Maal rakhne ki jagah add karein",exact:true}).click();
+ const location=page.getByRole("dialog",{name:"Maal rakhne ki jagah add karein"});await location.waitFor({state:"visible"});await location.getByLabel("Jagah ka naam",{exact:true}).waitFor({state:"visible"});
+ await location.getByRole("button",{name:"Close karein",exact:true}).click();await location.waitFor({state:"hidden"});
  await fixtureLogin("kiryana");await go("/admin/restock");await see("Kya mangwana hai");await see("Atta bag 5 kg");
  // Never consume stock needed by other suites: create one uniquely named local-only sample.
  const name="Chai QA "+randomUUID().slice(0,8);await api("/api/products",{name,sku:"L10N-"+randomUUID(),unit:"cup",costPrice:25,salePrice:50,taxRate:0,discountRate:0,stockQty:1,reorderLevel:0});
  const desk=await api("/api/counter?q="+encodeURIComponent(name));assert.ok(Array.isArray(desk.products),"Counter must return products");const product=desk.products.find(p=>p.name===name);assert.ok(product,"New fixture not found");
  const {receipt}=await api("/api/counter",{requestId:randomUUID(),lines:[{productId:product.id,quantity:1,expectedPaisa:5000}]});
  await go("/print/invoice/"+receipt.id);await see("Sale ki receipt");await see("Print preview");await see(product.name);assert.ok((await page.locator(".iqp-sheet").innerText()).includes("PKR"));
+ await go("/admin/billing");await see("Pichlay bills");await see("Ek item ka bill banayein, phir payment ya status update karein. Bill cancel karne par stock wapas add hoga aur is bill ke baqi paisay khatam ho jayenge.");await page.getByText("Total aur details dekhein",{exact:true}).click();await see("Baqi paisay");
  await go("/admin/counter");await see("Naya bill");await page.getByRole("button",{name:/Zaban: Roman Urdu/}).click();await lang("en");await see("Quick counter");await page.reload();await lang("en");await see("Quick counter");
  // A second visit through the warmed protected route must not stick on sign-in.
  await page.evaluate(async()=>{await fetch("/api/auth/logout",{method:"POST",redirect:"manual"});});
