@@ -8,7 +8,7 @@ import { WorkspaceIcon } from "./workspace-icons";
 export function Topbar({ role, name, root, kind }: { role: string; name: string; root: string; kind: BusinessType | null }) {
   const { t, language, toggle } = useDisplayLanguage();
   const card = kind && BUSINESS_CARDS[kind];
-  return <header className="sq-top">
+  return <header className="sq-top surface-card">
     <Link className="sq-shop-link" href={root+"dashboard"}><span className="sq-shop-mark"><WorkspaceIcon name={card?.icon || "retail"} size={18} /></span>
       <span className="sq-shop-copy"><b>{name}</b><small>{card ? t(card.label,card.urdu) : t("Shop workspace","Dukaan")}</small></span></Link>
     <div className="sq-tools">

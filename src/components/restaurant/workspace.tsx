@@ -4,11 +4,14 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { ChefHat, ClipboardList, BookOpen, Utensils, Clock, Plus, ArrowRight, Share2 } from "lucide-react";
+import { ChefHat, CircleCheck, CircleX, ReceiptText, ClipboardList, BookOpen, Utensils, Clock, Plus, ArrowRight, Share2 } from "lucide-react";
 import { Reservations, type Booking } from "./reservations";
 import { Cart, type Row, type Dish } from "./cart";
 import { formatRs, type State, type Recipe, type Modifier } from "@/lib/restaurant/menu";
 import { PrintLink } from "@/components/printing/print-link";
+import { closeDetails, openFrom } from "@/components/workspace/origin-motion";
+import { useOriginConfirm } from "@/components/workspace/origin-confirm";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
 import { useDiningWords } from "./words";
 import "./workspace.css";
 type Ticket = {
@@ -87,6 +90,8 @@ function Share({ code }: { code: string }) {
 }
 export default function Restaurant({ role }: { role: "admin" | "staff" }) {
   const { word } = useDiningWords();
+  const { t: local } = useDisplayLanguage();
+  const { ask, confirmation } = useOriginConfirm();
   const params = useSearchParams();
   const tab = params.get("view") ?? "orders";
   const section = ["orders", "kitchen", "menu"].includes(tab) ? tab : "orders";
@@ -192,6 +197,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
       { action: "dish", ...(edit ? { id: edit } : {}), name: name.trim(), pricePaisa: amount, recipe, modifiers: mods },
       edit ? "Dish updated." : "Dish added.",
       () => {
+        if (dishEditor.current) closeDetails(dishEditor.current, true);
         setEdit("");
         setName("");
         setPrice("");
@@ -202,8 +208,9 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
   }
   function card(t: Ticket) {
     const advance = next[t.state];
+    const StateIcon = ({ REQUESTED: ClipboardList, QUEUED: Clock, COOKING: ChefHat, READY: CircleCheck, CLOSED: ReceiptText, DECLINED: CircleX } as const)[t.state];
     return (
-      <article className="rk-ticket" key={t.id}>
+      <article className="rk-ticket surface-card" data-state={t.state} key={t.id}>
         <header>
           <div>
             <strong>
@@ -215,7 +222,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             </small>
           </div>
           <span className="rk-pill" data-state={t.state}>
-            {word(title[t.state])}
+            <StateIcon aria-hidden="true" size={13} />{word(title[t.state])}
           </span>
         </header>
         <ul>
@@ -232,20 +239,18 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             <button
               className="rk-main"
               disabled={busy}
-              onClick={() => {
-                if (
-                  (t.state === "REQUESTED" &&
-                    t.tableLabel &&
-                    !window.confirm("Have you verified this request is from table " + t.tableLabel + "?")) ||
-                  (advance[0] === "CLOSED" &&
-                    !window.confirm(
-                      "Have you received " +
-                        formatRs(t.totalPaisa) +
-                        " in cash? This records the sale and a cash payment."
-                    ))
-                )
-                  return;
-                void send({ action: "move", id: t.id, state: advance[0] }, title[advance[0]]);
+              onClick={e => {
+                const commit = () => { void send({ action:"move", id:t.id, state:advance[0] }, title[advance[0]]); };
+                if (t.state === "REQUESTED" && t.tableLabel) {
+                  ask(e.currentTarget, word("Accept order"),
+                    local("Verify this request came from table ", "Tasdeeq karein ke darkhwast is mez se aayi hai: ") + t.tableLabel,
+                    word("Accept order"), commit);
+                } else if (advance[0] === "CLOSED") {
+                  ask(e.currentTarget, word("Cash received"),
+                    local("Confirm you received ", "Tasdeeq karein ke aap ko ") + formatRs(t.totalPaisa) +
+                      local(" in cash. This records the sale and a cash payment.", " naqad mil gaye. Is se sale aur adaigi darj hogi."),
+                    local("Record cash payment", "Naqad adaigi darj karein"), commit);
+                } else commit();
               }}
             >
               {word(advance[1])} <ArrowRight size={15} />
@@ -254,10 +259,9 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           {["REQUESTED", "QUEUED"].includes(t.state) && (
             <button
               disabled={busy}
-              onClick={() => {
-                if (window.confirm("Decline this ticket? No stock or payment will be recorded."))
-                  void send({ action: "move", id: t.id, state: "DECLINED" }, "Ticket declined.");
-              }}
+              onClick={e => ask(e.currentTarget, local("Decline ticket?", "Order mana karein?"),
+                local("No stock or payment will be recorded.", "Koi stock ya adaigi darj nahi hogi."), word("Decline"),
+                () => { void send({ action:"move", id:t.id, state:"DECLINED" }, "Ticket declined."); })}
             >
               {word("Decline")}
             </button>
@@ -272,6 +276,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
   }
   return (
     <section className="rk" aria-label="Restaurant counter workspace">
+      {confirmation}
       <header className="rk-head">
         <span className="rk-mark">
           <Utensils />
@@ -311,7 +316,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
       )}
       {!data && !error && <p>Opening counter…</p>}
       {data && section === "orders" && (
-        <section className="rk-panel">
+        <section className="rk-panel surface-card">
           <header>
             <h2>{word("New order")}</h2>
             <small>{word("Choose dishes, then send to kitchen.")}</small>
@@ -358,13 +363,13 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           </button>
           {uncertain.current && !busy && error && (
             <button
-              onClick={() => {
-                if (window.confirm("Have you checked that this order was not already sent?")) {
+              onClick={e => ask(e.currentTarget, local("Send again?", "Dobara bhejein?"),
+                local("Only reset this attempt if the kitchen did not receive the order.", "Sirf tab dobara koshish karein jab kitchen ko order na mila ho."),
+                local("Kitchen has no order", "Kitchen ko order nahi mila"), () => {
                   attempt.current = null;
                   uncertain.current = false;
                   setError("");
-                }
-              }}
+                })}
             >
               I checked the kitchen board
             </button>
@@ -372,7 +377,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
         </section>
       )}
       {data && section === "kitchen" && (
-        <section className="rk-panel">
+        <section className="rk-panel surface-card">
           <header>
             <h2>{word("Kitchen board")}</h2>
             <small>
@@ -395,7 +400,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
         </section>
       )}
       {data && section === "menu" && (
-        <section className="rk-panel">
+        <section className="rk-panel surface-card">
           <header>
             <h2>Menu</h2>
             <small>{data.menu.filter((d) => d.active).length} dishes available</small>
@@ -516,6 +521,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
               {edit && (
                 <button
                   onClick={() => {
+                    if (dishEditor.current) closeDetails(dishEditor.current, true);
                     setEdit("");
                     setName("");
                     setPrice("");
@@ -536,15 +542,16 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                 {data.manager && (
                   <button
                     disabled={busy}
-                    onClick={() => {
+                    onClick={e => {
                       setEdit(d.id);
                       setName(d.name);
                       setPrice(String(d.pricePaisa / 100));
                       setRecipe(d.recipe ?? []);
                       setMods(d.modifiers);
                       if (dishEditor.current) {
-                        dishEditor.current.open = true;
-                        dishEditor.current.scrollIntoView({ block: "nearest" });
+                        openFrom(dishEditor.current, e.currentTarget);
+                        dishEditor.current.querySelector("input")?.focus({ preventScroll: true });
+                        dishEditor.current.scrollIntoView({ block: "nearest", behavior: "instant" });
                       }
                     }}
                   >

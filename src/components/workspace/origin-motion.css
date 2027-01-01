@@ -1,0 +1,16 @@
+/* The application's original modal-origin-in/out keyframes live in globals.css. */
+[data-origin-motion] { transform-origin: center; will-change: transform, opacity; }
+[data-origin-motion="in"] { animation: modal-origin-in 340ms cubic-bezier(.19,1,.22,1) both !important; }
+[data-origin-motion="out"] { animation: modal-origin-out 230ms cubic-bezier(.34,0,.2,1) both !important; }
+@media (prefers-reduced-motion: reduce) {
+  [data-origin-motion] { animation:none !important; transition:none !important; }
+}
+dialog.sq-native-confirm { position: fixed; inset:0; margin:auto; border:0; padding:0; overflow:visible; background:none; color: hsl(var(--foreground)); width:min(30rem, calc(100vw - 1.5rem)); max-width:none; max-height:calc(100dvh - 1.5rem); }
+dialog.sq-native-confirm::backdrop { background:hsl(var(--foreground) / .32); backdrop-filter:blur(5px); }
+.sq-native-confirm .sq-confirm-card { max-height:calc(100dvh - 1.5rem); overflow:auto; border:1px solid hsl(var(--border)); border-radius:var(--radius); background:hsl(var(--popover)); color:hsl(var(--popover-foreground)); box-shadow:0 20px 70px hsl(var(--foreground) / .18); padding:clamp(1.15rem,4vw,1.65rem); }
+.sq-native-confirm h2 { font-weight:700; font-size:1.2rem; }
+.sq-native-confirm p { margin-block:.6rem 1.1rem; color:hsl(var(--muted-foreground)); }
+.sq-native-confirm footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; }
+.sq-native-confirm button { min-height:44px; padding:.55rem .9rem; border:1px solid hsl(var(--border)); border-radius:var(--radius); font-weight:600; }
+.sq-native-confirm button:last-child { background:hsl(var(--primary)); color:hsl(var(--primary-foreground)); border-color:transparent; }
+.sq-native-confirm button:focus-visible { outline:2px solid hsl(var(--ring)); outline-offset:2px; }

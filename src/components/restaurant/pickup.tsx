@@ -122,7 +122,7 @@ function Pickup({ code, table }: { code: string; table: string }) {
         </p>
       )}
       {saved ? (
-        <div className="rk-panel">
+        <div className="rk-panel surface-card">
           <CheckCircle />
           <h2>Request #{saved.reference}</h2>
           <p>
@@ -137,7 +137,7 @@ function Pickup({ code, table }: { code: string; table: string }) {
           <p>{formatRs(saved.totalPaisa)} · Pay the restaurant in person</p>
         </div>
       ) : menu ? (
-        <div className="rk-panel">
+        <div className="rk-panel surface-card">
           <p className="rk-note">
             {table
               ? "Ordering for table " + table + ". Staff will confirm your table before preparation."

@@ -59,8 +59,16 @@ try {
   const ticket = main.locator(".rk-ticket").filter({ hasText: "Karachi chai" });
   await ticket.getByRole("button", { name: "Start cooking" }).click();
   await ticket.getByRole("button", { name: "Mark ready" }).click();
-  page.once("dialog", (d) => d.accept());
-  await ticket.getByRole("button", { name: "Cash received" }).click();
+  const cash = ticket.getByRole("button", { name: "Cash received" });
+  await cash.click();
+  const confirm = page.getByRole("dialog");
+  await confirm.getByRole("button",{name:"Go back"}).waitFor();
+  await page.keyboard.press("Escape");
+  await confirm.waitFor({state:"hidden"});
+  assert.equal(await cash.evaluate(node=>node===document.activeElement),true,"restore the exact ticket button");
+  await ticket.getByText("Ready",{exact:true}).waitFor();
+  await cash.click();
+  await confirm.getByRole("button",{name:"Record cash payment"}).click();
   await main.locator("summary").filter({hasText:"Recently settled (1)"}).waitFor();
   await main.locator("summary").filter({ hasText: "Recently settled" }).click();
   await ticket.getByRole("link", { name: /Print receipt/ }).waitFor();
@@ -90,7 +98,8 @@ try {
   await main.getByRole("link",{name:"Kitchen",exact:true}).click();
   const tableTicket=main.locator(".rk-ticket").filter({hasText:"Table A3"});
   await tableTicket.getByText("Online request",{exact:true}).waitFor();
-  page.once("dialog",d=>d.accept());await tableTicket.getByRole("button",{name:"Accept order"}).click();
+  await tableTicket.getByRole("button",{name:"Accept order"}).click();
+  await page.getByRole("dialog").getByRole("button",{name:"Accept order"}).click();
   await tableTicket.getByText("Waiting",{exact:true}).waitFor();
   await page.getByRole("button",{name:/Navigation language: English/}).click();
   await main.getByText("Restaurant ka counter",{exact:true}).waitFor();

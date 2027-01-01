@@ -1,9 +1,10 @@
 "use client";
-import {useState} from "react";import {useRouter} from "next/navigation";import {PackageCheck} from "lucide-react";import {useDesk} from "./network";import css from "./desk.module.css";
+import {OriginPanel} from "@/components/workspace/workspace-motion";
+import {useRef,useState} from "react";import {useRouter} from "next/navigation";import {PackageCheck} from "lucide-react";import {useDesk} from "./network";import css from "./desk.module.css";
 type Line={productId:string;name:string;unit:string;ordered:number;received:number};type PO={id:string;no:string;supplier:string;items:Line[]};
 export function PurchaseDelivery(){
- const [open,setOpen]=useState(false);
- return <section className={css.panel+" mt-4 p-3"}><button className={css.secondary} aria-expanded={open} onClick={()=>setOpen(!open)}><PackageCheck size={17}/> Receive an existing order</button>{open&&<DeliveryForm/>}</section>;
+ const [open,setOpen]=useState(false); const source=useRef<HTMLButtonElement>(null);
+ return <section className={css.panel+" mt-4 p-3"}><button ref={source} aria-controls="intake-panel" className={css.secondary} aria-expanded={open} onClick={()=>setOpen(!open)}><PackageCheck size={17}/> Receive an existing order</button><OriginPanel id="intake-panel" source={source} open={open} onClose={()=>setOpen(false)}><DeliveryForm/></OriginPanel></section>;
 }
 function DeliveryForm(){
  const [q,setQ]=useState(""),[selected,setSelected]=useState<PO|null>(null),[values,setValues]=useState<Record<string,string>>({}),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);

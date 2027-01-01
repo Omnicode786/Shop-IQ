@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleOff, Clock, Plus, Users, X } from "lucide-react";
+import { OriginPanel } from "@/components/workspace/workspace-motion";
 import { useDisplayLanguage } from "@/components/workspace/display-language";
 import { addDay, DAY_MS, intervalText, localDay, overlaps, parseLocal, weekDays, type RosterKind } from "@/lib/shifts/rules";
 import "./shifts.css";
@@ -34,6 +35,7 @@ export function ShiftRoster() {
   const [problem, setProblem] = useState("");
   const [notice, setNotice] = useState("");
   const [edit, setEdit] = useState(false);
+  const editSource = useRef<HTMLButtonElement>(null);
   const [kind, setKind] = useState<RosterKind>("SHIFT");
   const [staffId, setStaffId] = useState("");
   const [start, setStart] = useState("09:00");
@@ -106,10 +108,10 @@ export function ShiftRoster() {
     <div className="roster-title">
       <div><span className="roster-kicker"><CalendarDays size={15} aria-hidden="true"/> {t("Work week","Kaam ka hafta")}</span><h1>{manager ? t("Team shifts","Team ki shifts") : t("My shifts","Meri shifts")}</h1>
         <p>{t("Pakistan time (PKT)","Pakistan ka waqt (PKT)")}</p></div>
-      {model && <button type="button" className="roster-primary" onClick={startEdit} disabled={saving || loading}>
+      {model && <button type="button" className="roster-primary" ref={editSource} aria-controls="shift-editor" aria-expanded={edit} onClick={startEdit} disabled={saving || loading}>
         {edit ? <X size={18}/> : <Plus size={18}/>} {edit ? t("Close","Band") : manager ? t("Add entry","Shift banayein") : t("Mark unavailable","Chhutti ka waqt")}</button>}
     </div>
-    <div className="roster-week">
+    <div className="roster-week surface-card">
       <div className="roster-switch">
         <button type="button" aria-label="Previous week" onClick={() => move(addDay(first,-7))} disabled={saving}><ChevronLeft size={20}/></button>
         <div><b>{displayDay(first,"short")} – {displayDay(days[6],"short")}</b><button type="button" className="roster-today" onClick={() => move(today)} disabled={saving}>{t("Today","Aaj")}</button></div>
@@ -124,7 +126,7 @@ export function ShiftRoster() {
     {notice && <p className="roster-ok" role="status"><Check size={18}/>{notice}</p>}
     {problem && <p className="roster-error" role="alert">{problem}</p>}
 
-    {edit && model && <form className="roster-form" onSubmit={add}>
+    {model && <OriginPanel id="shift-editor" source={editSource} open={edit} onClose={() => {if(!saving)setEdit(false);}}><form className="roster-form surface-card" onSubmit={add}>
       <div className="roster-form-header"><h2>{displayDay(day)}</h2><button type="button" aria-label="Close editor" onClick={() => setEdit(false)} disabled={saving}><X size={20}/></button></div>
       {manager && <div className="roster-kind" aria-label="Entry type">
         <button type="button" aria-pressed={kind==="SHIFT"} onClick={() => {setKind("SHIFT");setWholeDay(false);}} disabled={saving}><Clock size={17}/>{t("Shift","Shift")}</button>
@@ -143,7 +145,7 @@ export function ShiftRoster() {
       </>}
       {kind==="SHIFT"&&<details className="roster-extra"><summary>{t("Add a role (optional)","Zimmedari add karein")}</summary><label>{t("Role on this shift","Shift ki zimmedari")}<input maxLength={48} value={label} placeholder={t("e.g. Counter or kitchen","Misal counter ya kitchen")} onChange={e=>setLabel(e.target.value)} disabled={saving}/></label></details>}
       <button type="submit" className="roster-primary" disabled={saving || !staffId}>{saving ? t("Saving…","Save ho raha hai…") : t("Save entry","Save karein")}</button>
-    </form>}
+    </form></OriginPanel>}
 
     <div className="roster-day-head"><h2>{displayDay(day)} {day===today && <small>{t("Today","Aaj")}</small>}</h2>{model && <span><Users size={16} aria-hidden="true"/>{count(day)} {t("shifts","shifts")}</span>}</div>
     {loading ? <div className="roster-empty" role="status">{t("Opening schedule…","Schedule khul raha hai…")}</div> : !model ? <div className="roster-empty"><button className="roster-outlined" onClick={()=>setRevision(n=>n+1)}>{t("Try again","Dobara koshish")}</button></div> : <>

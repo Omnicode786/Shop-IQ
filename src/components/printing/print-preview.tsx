@@ -66,7 +66,7 @@ export function PrintPreview({ doc, barcode }: { doc: PrintDocument; barcode: En
   const print = () => { if (!unavailable) { syncPaper(); window.print(); } };
   return <main className="iqp-root" data-paper={paper} data-labels={labels || undefined}>
     <style ref={dynamicStyle}>{"@page { margin: 3mm; }"}</style>
-    <section className="iqp-controls" aria-label="Print options">
+    <section className="iqp-controls surface-card" aria-label="Print options">
       <div className="iqp-control-title"><span>SHOP-IQ</span><h1>Print preview</h1></div>
       <div className="iqp-settings">
         <label>Paper<select value={paper} onChange={e => setPaper(e.target.value as Paper)}><option value="58">58 mm roll</option><option value="80">80 mm roll</option><option value="A4">A4 sheet</option></select></label>

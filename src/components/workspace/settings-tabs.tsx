@@ -190,6 +190,7 @@ function ThemeChoice({
   return (
     <Button
       type="button"
+      aria-pressed={active}
       variant={active ? "default" : "outline"}
       className={cn("h-auto justify-start whitespace-normal rounded-2xl px-4 py-4 text-left", active && "shadow-[0_14px_32px_hsl(var(--primary)/0.22)]")}
       onClick={onClick}
@@ -218,6 +219,7 @@ function PresetChoice({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
         "group min-h-28 rounded-2xl border p-4 text-left transition",
         active

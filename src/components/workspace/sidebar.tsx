@@ -1,10 +1,12 @@
 "use client";
+import { closeDetails } from "./origin-motion";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ChevronDown, Ellipsis, Layers3 } from "lucide-react";
+import { ChevronDown, Ellipsis } from "lucide-react";
 import type { Destination } from "@/lib/workspace-display";
 import { useDisplayLanguage } from "./display-language";
+import { Logo } from "@/components/logo";
 import { WorkspaceIcon } from "./workspace-icons";
 
 export function WorkspaceNav({ items, root }: { items: Destination[]; root: string; name: string }) {
@@ -18,24 +20,24 @@ export function WorkspaceNav({ items, root }: { items: Destination[]; root: stri
   useEffect(()=>{
     if(inOther&&desktop.current)desktop.current.open=true;
     const next=path+"?"+view;
-    if(previous.current!==next && mobile.current)mobile.current.open=false;
+    if(previous.current!==next && mobile.current)closeDetails(mobile.current);
     previous.current=next;
   },[path,view,inOther]);
   useEffect(()=>{
-    const outside=(e:PointerEvent)=>{if(mobile.current?.open && !mobile.current.contains(e.target as Node))mobile.current.open=false;};
-    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"&&mobile.current?.open){mobile.current.open=false;mobile.current.querySelector("summary")?.focus();}};
+    const outside=(e:PointerEvent)=>{if(mobile.current?.open && !mobile.current.contains(e.target as Node))closeDetails(mobile.current);};
+    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"&&mobile.current?.open){e.preventDefault();closeDetails(mobile.current,true);}};
     document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);
     return ()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};
   },[]);
   function row(item:Destination,compact=false,dismiss=false){
     const selected=item===active;
-    return <Link key={item.module} aria-current={selected?"page":undefined} href={root+item.module} className={"sq-nav-row"+(selected?" selected":"")+(compact?" sq-tab":"")} onClick={()=>{if(dismiss&&mobile.current)mobile.current.open=false;}}>
+    return <Link key={item.module} aria-current={selected?"page":undefined} href={root+item.module} className={"sq-nav-row"+(selected?" selected":"")+(compact?" sq-tab":"")} onClick={()=>{if(dismiss&&mobile.current)closeDetails(mobile.current);}}>
       <WorkspaceIcon size={20} name={item.icon}/><span>{t(item.label,item.urdu)}</span>
     </Link>;
   }
   return <>
-    <aside className="sq-rail">
-      <Link href={root+"dashboard"} className="sq-brand" aria-label="ShopIQ home"><span><Layers3 size={22}/></span>Shop<b>IQ</b></Link>
+    <aside className="sq-rail nav-surface">
+      <div className="sq-brand-slot"><Logo href={root+"dashboard"} compact /></div>
       <nav aria-label="Workspace"><div className="sq-nav-group">{primary.map(item=>row(item))}</div>
         <details ref={desktop}><summary className="sq-more">{t("All tools","Saare tools")}<ChevronDown size={15}/></summary>
           <div className="sq-nav-group sq-more-list">{other.map(item=>row(item))}</div></details>

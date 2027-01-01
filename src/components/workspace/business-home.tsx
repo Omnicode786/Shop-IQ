@@ -38,11 +38,11 @@ export function BusinessHome({ role, kind, firstName, signals, date }: { role: s
         <CounterArt kind={kind || "RETAIL"}/><div className="sq-action-art"><WorkspaceIcon name={primary.icon} size={38}/></div>
         <div><span className="sq-kicker">{t(card.label,card.urdu)}</span><h2>{t(primary.label,primary.urdu)}</h2><span className="sq-action-note">{hint(primary.icon)}</span></div><ArrowRight className="sq-action-arrow" size={22}/>
       </Link>
-      {others.map(item=><Link key={item.module} className="sq-secondary" href={root+item.module}>
+      {others.map(item=><Link key={item.module} className="sq-secondary surface-card" href={root+item.module}>
         <span className="sq-tile-icon"><WorkspaceIcon name={item.icon} size={22}/></span><div><h2>{t(item.label,item.urdu)}</h2><small>{hint(item.icon)}</small></div><ChevronRight size={17}/></Link>)}
     </div>
     <div className="sq-section-line"><h2>{t("At a glance","Aik nazar mein")}</h2><Link href={root+"overview"}>{t("See details","Tafseel dekhein")}<ArrowRight size={15}/></Link></div>
-    <div className="sq-signals">{signals.map(s=><Link key={s.label} href={root+s.href}><WorkspaceIcon name={s.icon}/><div><span>{t(s.label,s.urdu)}</span><strong>{s.value.toLocaleString("en-PK")}</strong></div><ChevronRight size={15}/></Link>)}</div>
+    <div className="sq-signals">{signals.map(s=><Link className="surface-card" key={s.label} href={root+s.href}><WorkspaceIcon name={s.icon}/><div><span>{t(s.label,s.urdu)}</span><strong>{s.value.toLocaleString("en-PK")}</strong></div><ChevronRight size={15}/></Link>)}</div>
   </div>;
 }
 

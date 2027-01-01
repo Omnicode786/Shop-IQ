@@ -1,4 +1,6 @@
 "use client";
+import { useOriginConfirm } from "@/components/workspace/origin-confirm";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
 import { useDiningWords } from "./words";
 import { useState, useRef } from "react";
 import { CalendarDays } from "lucide-react";
@@ -18,6 +20,8 @@ type Props = {
 };
 export function Reservations({ bookings, busy, send }: Props) {
   const { word } = useDiningWords();
+  const { t } = useDisplayLanguage();
+  const { ask, confirmation } = useOriginConfirm();
   const [guest, G] = useState("");
   const [table, T] = useState("");
   const [party, P] = useState("2");
@@ -46,7 +50,7 @@ export function Reservations({ bookings, busy, send }: Props) {
     });
   }
   return (
-    <details>
+    <><details>
       <summary>
         <CalendarDays size={16} />
         {word("Table bookings")}
@@ -118,16 +122,15 @@ export function Reservations({ bookings, busy, send }: Props) {
           {b.state === "BOOKED" && (
             <button
               disabled={busy}
-              onClick={() => {
-                if (window.confirm("Cancel this booking?"))
-                  void send({ action: "bookingState", id: b.id, state: "CANCELLED" }, "Booking cancelled.");
-              }}
+              onClick={e => ask(e.currentTarget, t("Cancel this booking?", "Booking khatam karein?"),
+                b.guest + " · " + word("Table") + " " + b.tableKey, t("Cancel booking","Booking khatam karein"),
+                () => { void send({ action:"bookingState", id:b.id, state:"CANCELLED" }, "Booking cancelled."); })}
             >
               Cancel
             </button>
           )}
         </div>
       ))}
-    </details>
+    </details>{confirmation}</>
   );
 }

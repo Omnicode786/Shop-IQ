@@ -9051,3 +9051,32 @@ html.dark[data-shadcn-theme="tweakcn-brutalist"] .landing-product-tile {
     transition: none !important;
   }
 }
+
+/* Semantic roles consumed by all ShopIQ business workspaces. The existing
+   ThemeProvider still owns every palette, display and material preference. */
+:root {
+  --sq-ink: hsl(var(--foreground));
+  --sq-text: hsl(var(--card-foreground));
+  --sq-soft: hsl(var(--muted-foreground));
+  --sq-line: hsl(var(--border));
+  --sq-paper: hsl(var(--card));
+  --sq-bg: hsl(var(--background));
+  --sq-nav: color-mix(in srgb, hsl(var(--primary)) 13%, hsl(var(--card)));
+  --sq-brand: color-mix(in srgb, hsl(var(--primary)) 48%, hsl(var(--foreground)));
+  --sq-focus: var(--sq-brand);
+  --sq-action: color-mix(in srgb, hsl(var(--primary)) 75%, hsl(var(--foreground)));
+  --sq-action-ink: hsl(var(--primary-foreground));
+  --sq-radius: var(--radius);
+  --sq-control-radius: max(.25rem, calc(var(--radius) * .67));
+  --sq-success-paper: color-mix(in srgb, hsl(var(--success)) 15%, hsl(var(--card)));
+  --sq-success-ink: color-mix(in srgb, hsl(var(--success)) 24%, hsl(var(--foreground)));
+  --sq-warning-paper: color-mix(in srgb, hsl(var(--warning)) 20%, hsl(var(--card)));
+  --sq-warning-ink: color-mix(in srgb, hsl(var(--warning)) 24%, hsl(var(--foreground)));
+  --sq-error-paper: color-mix(in srgb, hsl(var(--destructive)) 15%, hsl(var(--card)));
+  --sq-error-ink: color-mix(in srgb, hsl(var(--destructive)) 34%, hsl(var(--foreground)));
+}
+.sq-action-button { background: var(--sq-action); color: var(--sq-action-ink); border-radius: var(--sq-control-radius); }
+.sq-action-button:hover:not(:disabled) { box-shadow: 0 3px 12px hsl(var(--primary) / .25); }
+.sq-tone-ink { color: var(--sq-brand); }
+.sq-success-message { color: var(--sq-success-ink); background: var(--sq-success-paper); }
+.sq-error-message { color: var(--sq-error-ink); background: var(--sq-error-paper); }
