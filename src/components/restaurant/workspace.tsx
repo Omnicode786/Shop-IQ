@@ -539,7 +539,6 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                       if (dishEditor.current) {
                         openFrom(dishEditor.current, e.currentTarget);
                         dishEditor.current.querySelector("input")?.focus({ preventScroll: true });
-                        dishEditor.current.scrollIntoView({ block: "nearest", behavior: "instant" });
                       }
                     }}
                   >

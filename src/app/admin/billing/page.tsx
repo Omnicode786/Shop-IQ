@@ -1,5 +1,6 @@
 import { getServerCopy } from "@/lib/i18n/server";
 import Link from "next/link";
+import { legacyEnumLabel } from "@/lib/i18n/legacy-format";
 import { workspacePath } from "@/lib/workspace";
 import { karachiWorkday } from "@/lib/local-workday";
 import { WorkSummary } from "@/components/workspace/work-summary";
@@ -18,14 +19,6 @@ import { formatDate, toPlain } from "@/lib/utils";
 
 function money(value: any) {
   return `PKR ${Number(value || 0).toLocaleString()}`;
-}
-
-function paymentMethodLabel(value?: string | null) {
-  if (!value) return "-";
-  return value
-    .replace(/_/g, " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function invoicePaymentMethod(invoice: any) {
@@ -81,7 +74,7 @@ export default async function Billing({ searchParams: pendingParams }: { searchP
   const invoices = toPlain(invoicesRaw).map((invoice: any) => ({
     ...invoice,
     paymentMethod: invoicePaymentMethod(invoice),
-    paymentMethodDisplay: paymentMethodLabel(invoicePaymentMethod(invoice)),
+    paymentMethodDisplay: legacyEnumLabel(t, invoicePaymentMethod(invoice) || "-"),
     customerName: invoice.customer?.name || t("Walk-in"),
     channelDisplay: invoice.channel || "POS",
     receiptDisplay: invoice.receiptNo || invoice.invoiceNo,
@@ -158,16 +151,16 @@ export default async function Billing({ searchParams: pendingParams }: { searchP
             { key: "unitPrice", label: t("Unit price override"), type: "number", hideOnEdit: true },
             { key: "discount", label: t("Discount"), type: "number" },
             { key: "loyaltyDiscount", label: t("Loyalty discount"), type: "number" },
-            { key: "tax", label: "Tax", type: "number" },
+            { key: "tax", label: t("Tax"), type: "number" },
             { key: "paidAmount", label: t("Paid amount"), type: "number" },
-            { key: "paymentMethod", label: t("Payment method"), type: "select", defaultValue: "CASH", options: [{ label: t("Cash"), value: "CASH" }, { label: "Bank transfer", value: "BANK_TRANSFER" }, { label: "Card", value: "CARD" }, { label: "JazzCash", value: "JAZZCASH" }, { label: "EasyPaisa", value: "EASYPAISA" }, { label: "Cheque", value: "CHEQUE" }, { label: t("Other"), value: "OTHER" }] },
+            { key: "paymentMethod", label: t("Payment method"), type: "select", defaultValue: "CASH", options: [{ label: t("Cash"), value: "CASH" }, { label: t("Bank transfer"), value: "BANK_TRANSFER" }, { label: t("Card"), value: "CARD" }, { label: "JazzCash", value: "JAZZCASH" }, { label: "EasyPaisa", value: "EASYPAISA" }, { label: t("Cheque"), value: "CHEQUE" }, { label: t("Other"), value: "OTHER" }] },
             { key: "cashierCounter", label: t("Cashier counter") },
-            { key: "channel", label: t("Channel"), type: "select", options: [{ label: "POS", value: "POS" }, { label: "Loyalty counter", value: "LOYALTY" }, { label: t("B2B / bulk"), value: "B2B" }] },
+            { key: "channel", label: t("Channel"), type: "select", options: [{ label: t("POS"), value: "POS" }, { label: t("Loyalty counter"), value: "LOYALTY" }, { label: t("B2B / bulk"), value: "B2B" }] },
             { key: "promoCode", label: t("Promo code") },
             { key: "receiptNo", label: t("Receipt no") },
             { key: "total", label: t("Total"), type: "number", hideOnCreate: true },
             { key: "status", label: t("Status"), type: "select", hideOnCreate: true, options: [{ label: t("Draft"), value: "DRAFT" }, { label: t("Paid"), value: "PAID" }, { label: t("Partial"), value: "PARTIAL" }, { label: t("Unpaid"), value: "UNPAID" }, { label: t("Cancelled"), value: "CANCELLED" }] },
-            { key: "notes", label: "Notes", type: "textarea", span: "full" }
+            { key: "notes", label: t("Notes"), type: "textarea", span: "full" }
           ]}
           columns={[
             { key: "invoiceNo", label: t("Invoice") },

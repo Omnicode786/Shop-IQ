@@ -1,5 +1,6 @@
 "use client";
 
+import { useDisplayLanguage } from "@/components/workspace/display-language";
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, TriangleAlert, X } from "lucide-react";
 import { TOAST_EVENT, type ToastInput, type ToastVariant } from "@/lib/toast";
@@ -25,6 +26,7 @@ function titleFor(variant: ToastVariant) {
 }
 
 export function ToastProvider() {
+  const { t } = useDisplayLanguage();
   const [toasts, setToasts] = useState<ToastRecord[]>([]);
 
   useEffect(() => {
@@ -68,13 +70,13 @@ export function ToastProvider() {
               <Icon className="size-4" />
             </span>
             <span className="shopiq-toast-copy">
-              <strong>{toast.title}</strong>
+              <strong>{toast.title === "Success" ? t("Success", "Kaam ho gaya") : toast.title === "Something went wrong" ? t("Something went wrong", "Kuch ghalat hua") : toast.title === "Check this" ? t("Check this", "Yeh dekhein") : toast.title}</strong>
               <span>{toast.description}</span>
             </span>
             <button
               type="button"
               className="shopiq-toast-close"
-              aria-label="Dismiss notification"
+              aria-label={t("Dismiss notification", "Paigham band karein")}
               onClick={() => setToasts((current) => current.filter((item) => item.id !== toast.id))}
             >
               <X className="size-3.5" />

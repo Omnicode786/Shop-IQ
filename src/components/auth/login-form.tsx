@@ -1,7 +1,7 @@
 "use client";
 import {useDisplayLanguage} from "@/components/workspace/display-language";
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,7 @@ export function LoginForm() {
   const {t:ui} = useDisplayLanguage();
   const [ready, setReady] = useState(false);
   useEffect(() => { setReady(true); }, []);
-  const router = useRouter(); const params = useSearchParams();
+  const params = useSearchParams();
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [loading, setLoading] = useState(false); const [error, setError] = useState("");
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -23,13 +23,12 @@ export function LoginForm() {
       const data = await res.json().catch(()=>({}));
       if (!res.ok) throw new Error(data.error || "Login failed");
       toast.success(ui("Signed in successfully."));
-      router.push(data.needsSetup ? "/admin/setup" : loginDestination(params.get("next"), data.redirectTo));
-      router.refresh();
+      // Auth cookies changed. A full navigation cannot reuse a signed-out route cache.
+      window.location.assign(data.needsSetup ? "/admin/setup" : loginDestination(params.get("next"), data.redirectTo));
     } catch (err: any) {
       const errorMessage = err?.message || "Login failed";
       setError(errorMessage);
       toast.error(ui(errorMessage));
-    } finally {
       setLoading(false);
     }
   }

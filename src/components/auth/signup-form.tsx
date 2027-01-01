@@ -1,7 +1,6 @@
 "use client";
 import {useDisplayLanguage} from "@/components/workspace/display-language";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,7 +10,6 @@ export function SignupForm() {
   const {t:ui} = useDisplayLanguage();
   const [ready, setReady] = useState(false);
   useEffect(() => { setReady(true); }, []);
-  const router = useRouter();
   const [form, setForm] = useState({ shopName: "", name: "", email: "", password: "" }); const [loading, setLoading] = useState(false); const [error, setError] = useState("");
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -22,13 +20,12 @@ export function SignupForm() {
       const data = await res.json().catch(()=>({}));
       if (!res.ok) throw new Error(data.error || "Signup failed");
       toast.success(ui("Workspace created successfully."));
-      router.push("/admin/setup");
-      router.refresh();
+      // Read the newly issued session cookie from the first authenticated request.
+      window.location.assign("/admin/setup");
     } catch (err: any) {
       const errorMessage = err?.message || "Signup failed";
       setError(errorMessage);
       toast.error(ui(errorMessage));
-    } finally {
       setLoading(false);
     }
   }

@@ -115,8 +115,8 @@ export default async function Customers({ searchParams: pendingParams }: { searc
             { key: "city", label: t("City") },
             { key: "customerType", label: t("Customer type"), type: "select", options: [{ label: t("Walk-in loyalty"), value: "WALK_IN_LOYALTY" }, { label: t("Family monthly"), value: "FAMILY_MONTHLY" }, { label: t("Office pantry"), value: "OFFICE_PANTRY" }, { label: t("Bulk buyer"), value: "BULK_BUYER" }] },
             { key: "loyaltyCardNo", label: t("Loyalty card no") },
-            { key: "loyaltyPoints", label: "Loyalty points", type: "number" },
-            { key: "preferredPaymentMethod", label: t("Preferred payment"), type: "select", options: [{ label: t("Cash"), value: "CASH" }, { label: "Card", value: "CARD" }, { label: "Bank transfer", value: "BANK_TRANSFER" }, { label: "JazzCash", value: "JAZZCASH" }, { label: "EasyPaisa", value: "EASYPAISA" }, { label: "Cheque", value: "CHEQUE" }, { label: t("Other"), value: "OTHER" }] },
+            { key: "loyaltyPoints", label: t("Loyalty points"), type: "number" },
+            { key: "preferredPaymentMethod", label: t("Preferred payment"), type: "select", options: [{ label: t("Cash"), value: "CASH" }, { label: t("Card"), value: "CARD" }, { label: t("Bank transfer"), value: "BANK_TRANSFER" }, { label: "JazzCash", value: "JAZZCASH" }, { label: "EasyPaisa", value: "EASYPAISA" }, { label: t("Cheque"), value: "CHEQUE" }, { label: t("Other"), value: "OTHER" }] },
             { key: "creditLimit", label: t("Credit limit"), type: "number" },
             { key: "balance", label: t("Current balance"), type: "number", readOnly: true },
             { key: "openingBalance", label: t("Opening balance"), type: "number", hideOnEdit: true },
@@ -124,14 +124,14 @@ export default async function Customers({ searchParams: pendingParams }: { searc
             { key: "balanceAdjustmentReason", label: t("Adjustment reason"), type: "select", hideOnCreate: true, options: [{ label: t("Opening balance correction"), value: "Opening balance correction" }, { label: t("Discount/Write-off"), value: "Discount/Write-off" }, { label: t("Refund adjustment"), value: "Refund adjustment" }, { label: t("Other"), value: "Other" }] },
             { key: "balanceAdjustmentNote", label: t("Adjustment note"), type: "text", hideOnCreate: true, span: "full" },
             { key: "status", label: t("Status"), type: "select", hideOnCreate: true, options: [{ label: t("Active"), value: "ACTIVE" }, { label: t("Inactive"), value: "INACTIVE" }] },
-            { key: "notes", label: "Notes", type: "textarea", span: "full" }
+            { key: "notes", label: t("Notes"), type: "textarea", span: "full" }
           ]}
           columns={[
             { key: "name", label: t("Customer") },
             { key: "phone", label: "Phone" },
             { key: "areaDisplay", label: t("Area") },
             { key: "customerTypeDisplay", label: t("Type") },
-            { key: "loyaltyDisplay", label: "Loyalty" },
+            { key: "loyaltyDisplay", label: t("Loyalty") },
             { key: "invoiceCount", label: t("Invoices") },
             { key: "creditLimitDisplay", label: t("Credit limit") },
             { key: "balanceDisplay", label: t("Balance") },

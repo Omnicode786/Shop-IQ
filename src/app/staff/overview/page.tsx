@@ -81,7 +81,7 @@ export default async function StaffDashboard() {
               <thead>
                 <tr>
                   <th className="px-5 py-3 text-left">{t("Product")}</th>
-                  <th className="px-5 py-3 text-right">Stock</th>
+                  <th className="px-5 py-3 text-right">{t("Stock")}</th>
                   <th className="px-5 py-3 text-right">{t("Reorder")}</th>
                 </tr>
               </thead>

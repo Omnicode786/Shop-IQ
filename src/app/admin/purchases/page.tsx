@@ -131,7 +131,7 @@ export default async function Purchases({ searchParams: pendingParams }: { searc
             { key: "paidAmount", label: t("Paid amount"), type: "number" },
             { key: "total", label: t("Total"), type: "number", hideOnCreate: true },
             { key: "status", label: t("Status"), type: "select", hideOnCreate: true, options: [{ label: t("Ordered"), value: "ORDERED" }, { label: t("Received"), value: "RECEIVED" }, { label: t("Partial"), value: "PARTIAL" }, { label: t("Cancelled"), value: "CANCELLED" }] },
-            { key: "notes", label: "Notes", type: "textarea", span: "full" }
+            { key: "notes", label: t("Notes"), type: "textarea", span: "full" }
           ]}
           columns={[
             { key: "purchaseNo", label: t("Purchase") },

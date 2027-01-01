@@ -68,12 +68,12 @@ function shortPreview(value?: string) {
   return text.length > 92 ? `${text.slice(0, 89).trim()}...` : text;
 }
 
-function assistantUnavailableMessage(error: unknown) {
+function assistantUnavailableMessage(t: (s: string) => string, error: unknown) {
   if (error instanceof DOMException && error.name === "AbortError") {
-    return "## Assistant not responding\n\nThe AI service did not respond in time. I stopped waiting so you are not stuck here. Please try again in a moment.";
+    return t("## Assistant not responding\n\nThe AI service did not respond in time. I stopped waiting so you are not stuck here. Please try again in a moment.");
   }
   const message = error instanceof Error ? error.message : "";
-  return `## Assistant unavailable\n\n${message || "The AI service is not working right now."}`;
+  return formatLegacyCopy(t, "## Assistant unavailable\n\n{0}", message || t("The AI service is not working right now."));
 }
 
 async function fetchAssistantJson(input: RequestInfo | URL, init?: RequestInit, timeoutMs = AI_REQUEST_TIMEOUT_MS) {
@@ -583,7 +583,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
       setShowThinking(false);
       setMessages((current) => current.filter((message) => message.id !== userMessageId));
       toast.error(t("The AI assistant is not working right now."));
-      typeAiMessage({ content: assistantUnavailableMessage(error) });
+      typeAiMessage({ content: assistantUnavailableMessage(t, error) });
     } finally {
       setLoading(false);
     }
@@ -635,7 +635,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
       setShowThinking(false);
       setMessages((current) => current.filter((message) => message.id !== userMessageId));
       toast.error(t("The AI assistant is not working right now."));
-      typeAiMessage({ content: assistantUnavailableMessage(error) });
+      typeAiMessage({ content: assistantUnavailableMessage(t, error) });
     } finally {
       setLoading(false);
     }

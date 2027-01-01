@@ -54,6 +54,7 @@ export function openFrom(d: HTMLDetailsElement, source: HTMLElement) {
   cancelOriginMotion(target);
   const origin = visibleOrigin(source);
   d.open = true;
+  if (!d.contains(source)) d.scrollIntoView({ block:"nearest", inline:"nearest", behavior:"instant" });
   disclosures.set(d, { source, phase: "opening" });
   animateOrigin(target, origin, false, () => { disclosures.set(d, { source, phase: "open" }); });
 }
@@ -68,12 +69,24 @@ export function closeDetails(d: HTMLDetailsElement, returnFocus = false) {
   if (!source) { d.open = false; return; }
   const target = surface(d);
   cancelOriginMotion(target);
-  const origin = visibleOrigin(source);
+  let origin = visibleOrigin(source);
+  if (!d.contains(source)) {
+    // Editing a dish expands a form ABOVE its opener: the live row will move
+    // when we remove the form. Measure the post-collapse endpoint in one frame.
+    const y=window.scrollY, x=window.scrollX;
+    d.open=false;
+    origin=visibleOrigin(source);
+    d.open=true;
+    if (window.scrollY!==y || window.scrollX!==x) window.scrollTo({left:x,top:y,behavior:"instant"});
+  }
   disclosures.set(d, { source, phase: "closing" });
   animateOrigin(target, origin, true, () => {
     d.open = false;
     disclosures.delete(d);
-    if (returnFocus && source.isConnected) source.focus({ preventScroll: true });
+    if (returnFocus && source.isConnected) {
+      if (!visibleOrigin(source)) source.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+      source.focus({ preventScroll: true });
+    }
   });
 }
 

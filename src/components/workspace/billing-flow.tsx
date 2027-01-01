@@ -171,7 +171,7 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
       return;
     }
     if (!selectedProduct || selectedProduct.stockQty < quantity) {
-      stopWithMessage(formatLegacyCopy(t, "{0} does not have enough stock.", selectedProduct?.name || "Selected product"));
+      stopWithMessage(formatLegacyCopy(t, "{0} does not have enough stock.", selectedProduct?.name || t("Selected product")));
       return;
     }
     if (createCustomer && !form.customerName.trim()) {
@@ -201,7 +201,7 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
           cache: "no-store"
         });
         const customerData = await customerResponse.json().catch(() => ({}));
-        if (!customerResponse.ok) throw new Error(customerData.error || t("Unable to create customer."));
+        if (!customerResponse.ok) throw new Error(t(customerData.error || "Unable to create customer."));
         customerId = customerData.customer?.id;
         toast.success(t("Customer created successfully."));
       }
@@ -224,7 +224,7 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
         cache: "no-store"
       });
       const invoiceData = await invoiceResponse.json().catch(() => ({}));
-      if (!invoiceResponse.ok) throw new Error(invoiceData.error || t("Unable to create invoice."));
+      if (!invoiceResponse.ok) throw new Error(t(invoiceData.error || "Unable to create invoice."));
 
       toast.success(t("Invoice created successfully."));
       close({ force: true, resetAfter: true });
@@ -296,7 +296,7 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
                           <span className="crud-field-label">{t("Area")}</span>
                           <Input value={form.customerArea} onChange={(event) => update("customerArea", event.target.value)} placeholder={t("Area / block")} />
                         </label></FormDisclosure>
-                        
+
                       </div>
                     ) : (
                       <label className="crud-field">
@@ -328,11 +328,11 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
                         <span className="crud-field-label">{t("Payment method")}</span>
                         <select className="form-select" value={form.paymentMethod} onChange={(event) => update("paymentMethod", event.target.value)}>
                           <option value="CASH">{t("Cash")}</option>
-                          <option value="BANK_TRANSFER">Bank transfer</option>
-                          <option value="CARD">Card</option>
+                          <option value="BANK_TRANSFER">{t("Bank transfer")}</option>
+                          <option value="CARD">{t("Card")}</option>
                           <option value="JAZZCASH">JazzCash</option>
                           <option value="EASYPAISA">EasyPaisa</option>
-                          <option value="CHEQUE">Cheque</option>
+                          <option value="CHEQUE">{t("Cheque")}</option>
                           <option value="OTHER">{t("Other")}</option>
                         </select>
                       </label>
@@ -345,12 +345,12 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
                       </label><label className="crud-field">
                         <span className="crud-field-label">{t("Channel")}</span>
                         <select className="form-select" value={form.channel} onChange={(event) => update("channel", event.target.value)}>
-                          <option value="POS">POS</option>
-                          <option value="LOYALTY">Loyalty counter</option>
+                          <option value="POS">{t("POS")}</option>
+                          <option value="LOYALTY">{t("Loyalty counter")}</option>
                           <option value="B2B">{t("B2B / bulk")}</option>
                         </select>
                       </label><label className="crud-field sm:col-span-2">
-                        <span className="crud-field-label">Notes</span>
+                        <span className="crud-field-label">{t("Notes")}</span>
                         <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder={t("Optional invoice note")} />
                       </label>
                   </FormDisclosure>

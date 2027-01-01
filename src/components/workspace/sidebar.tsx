@@ -18,6 +18,7 @@ export function WorkspaceNav({ items, root }: { items: Destination[]; root: stri
   const previous=useRef(path+"?"+view);
   const active=items.find(item => (root+item.module).split("?")[0]===path && (!item.module.includes("?") || item.module.endsWith("="+view)));
   const primary=items.slice(0,4),other=items.slice(4),inOther=other.some(item=>item===active);
+  const mobileOtherCurrent = Boolean(active && !primary.slice(0,3).includes(active));
   useEffect(()=>{
     if(inOther&&desktop.current)desktop.current.open=true;
     const next=path+"?"+view;
@@ -45,7 +46,7 @@ export function WorkspaceNav({ items, root }: { items: Destination[]; root: stri
       </nav>
     </aside>
     <nav className="sq-tabs" aria-label={ui("Quick navigation")}>{primary.slice(0,3).map(item=>row(item,true))}
-      <details ref={mobile} className="sq-mobile-more"><summary role="button" className="sq-nav-row sq-tab"><Ellipsis size={20}/><span>{t("More","Aur")}</span></summary>
+      <details ref={mobile} className="sq-mobile-more"><summary role="button" className="sq-nav-row sq-tab" data-current-tool={mobileOtherCurrent ? "true" : undefined} aria-current={mobileOtherCurrent ? "true" : undefined}><Ellipsis size={20}/><span>{t("More","Aur")}</span></summary>
         <section className="sq-mobile-panel" role="region" aria-label={ui("All workspace tools")}><h2>{t("All tools","Saare tools")}</h2>{items.map(item=>row(item,false,true))}</section>
       </details>
     </nav>

@@ -42,7 +42,7 @@ export function BusinessHome({ role, kind, firstName, signals, date }: { role: s
         <span className="sq-tile-icon"><WorkspaceIcon name={item.icon} size={22}/></span><div><h2>{t(item.label,item.urdu)}</h2><small>{hint(item.icon)}</small></div><ChevronRight size={17}/></Link>)}
     </div>
     <div className="sq-section-line"><h2>{t("At a glance","Aik nazar mein")}</h2><Link href={root+"overview"}>{t("See details","Tafseel dekhein")}<ArrowRight size={15}/></Link></div>
-    <div className="sq-signals">{signals.map(s=><Link className="surface-card" key={s.label} href={root+s.href}><WorkspaceIcon name={s.icon}/><div><span>{t(s.label,s.urdu)}</span><strong>{s.value.toLocaleString("en-PK")}</strong></div><ChevronRight size={15}/></Link>)}</div>
+    <div className="sq-signals">{signals.map(s=><Link className="surface-card" data-attention={(s.icon === "stock" || s.icon === "kitchen") && s.value > 0 ? "needed" : undefined} key={s.label} href={root+s.href}><span className="sq-signal-icon"><WorkspaceIcon name={s.icon}/></span><div><span>{t(s.label,s.urdu)}</span><strong>{s.value.toLocaleString("en-PK")}</strong></div><ChevronRight size={15}/></Link>)}</div>
   </div>;
 }
 

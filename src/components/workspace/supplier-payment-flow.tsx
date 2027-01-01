@@ -170,7 +170,7 @@ export function SupplierPaymentFlow({ suppliers, purchases, canCreate }: { suppl
         cache: "no-store"
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || t("Unable to record payment."));
+      if (!response.ok) throw new Error(t(data.error || "Unable to record payment."));
 
       toast.success(t("Supplier payment recorded successfully."));
       close({ force: true, resetAfter: true });
@@ -238,8 +238,8 @@ export function SupplierPaymentFlow({ suppliers, purchases, canCreate }: { suppl
                         <span className="crud-field-label">{t("Method")}</span>
                         <select className="form-select" value={form.method} onChange={(event) => update("method", event.target.value)}>
                           <option value="CASH">{t("Cash")}</option>
-                          <option value="BANK_TRANSFER">Bank transfer</option>
-                          <option value="CHEQUE">Cheque</option>
+                          <option value="BANK_TRANSFER">{t("Bank transfer")}</option>
+                          <option value="CHEQUE">{t("Cheque")}</option>
                           <option value="JAZZCASH">JazzCash</option>
                           <option value="EASYPAISA">EasyPaisa</option>
                           <option value="OTHER">{t("Other")}</option>
@@ -250,7 +250,7 @@ export function SupplierPaymentFlow({ suppliers, purchases, canCreate }: { suppl
                         <Input type="number" min={0} max={selectedPurchase?.dueAmount || undefined} value={form.paidAmount} onChange={(event) => update("paidAmount", event.target.value)} />
                       </label>
                       <label className="crud-field sm:col-span-2">
-                        <span className="crud-field-label">Notes</span>
+                        <span className="crud-field-label">{t("Notes")}</span>
                         <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder={t("Optional payment reference or note")} />
                       </label>
                     </div>

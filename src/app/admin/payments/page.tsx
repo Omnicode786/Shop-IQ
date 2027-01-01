@@ -91,7 +91,7 @@ export default async function Payments({ searchParams: pendingParams }: { search
 
   const paymentFields = [
     { key: "direction", label: t("Direction"), type: "select" as const, required: true, defaultValue: "CUSTOMER_IN", options: directionOptions, hideOnCreate: directionOptions.length === 1, hideOnEdit: directionOptions.length === 1 },
-    { key: "method", label: t("Method"), type: "select" as const, required: true, defaultValue: "CASH", options: [{ label: t("Cash"), value: "CASH" }, { label: "Bank transfer", value: "BANK_TRANSFER" }, { label: "Card", value: "CARD" }, { label: "JazzCash", value: "JAZZCASH" }, { label: "EasyPaisa", value: "EASYPAISA" }, { label: "Cheque", value: "CHEQUE" }, { label: t("Other"), value: "OTHER" }] },
+    { key: "method", label: t("Method"), type: "select" as const, required: true, defaultValue: "CASH", options: [{ label: t("Cash"), value: "CASH" }, { label: t("Bank transfer"), value: "BANK_TRANSFER" }, { label: t("Card"), value: "CARD" }, { label: "JazzCash", value: "JAZZCASH" }, { label: "EasyPaisa", value: "EASYPAISA" }, { label: t("Cheque"), value: "CHEQUE" }, { label: t("Other"), value: "OTHER" }] },
     { key: "amount", label: t("Amount"), type: "number" as const, required: true },
     { key: "customerId", label: t("Customer"), type: "select" as const, options: customers.map((customer: any) => ({ label: customer.name, value: customer.id })) },
     {
@@ -136,7 +136,7 @@ export default async function Payments({ searchParams: pendingParams }: { search
       }))
     },
     { key: "reference", label: t("Reference") },
-    { key: "notes", label: "Notes", type: "textarea" as const, span: "full" as const }
+    { key: "notes", label: t("Notes"), type: "textarea" as const, span: "full" as const }
   ];
 
   return (

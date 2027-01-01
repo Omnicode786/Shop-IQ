@@ -70,7 +70,7 @@ export default async function ProductsPage({ searchParams: pendingParams }: { se
   const low = activeProducts.filter((product: any) => product.stockQty <= product.reorderLevel);
   return (
     <>
-      <SectionHeader title="Stock" description={t("Add an item or check how much is left.")} />
+      <SectionHeader title={t("Stock")} description={t("Add an item or check how much is left.")} />
       {onlyLow && <p className="sq-notice">{t("Showing low stock only.")} <Link className="font-semibold underline" href={workspacePath(user?.role,"products")}>{t("Show all stock")}</Link></p>}
       <WorkSummary>
       <div className="module-command-grid">
@@ -157,7 +157,7 @@ export default async function ProductsPage({ searchParams: pendingParams }: { se
             { key: "categoryName", label: t("Category") },
             { key: "supplierName", label: "Supplier" },
             { key: "retailLocation", label: t("Location") },
-            { key: "stockDisplay", label: "Stock" },
+            { key: "stockDisplay", label: t("Stock") },
             { key: "costDisplay", label: t("Cost") },
             { key: "saleDisplay", label: t("Sale") },
             { key: "status", label: t("Status") }

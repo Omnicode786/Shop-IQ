@@ -295,8 +295,8 @@ function distinctValues(rows: any[], key?: string | null) {
   return Array.from(new Set(rows.map((row) => valueFor(row, key)).filter((value) => !isBlank(value)).map(String))).sort((a, b) => a.localeCompare(b));
 }
 
-function rowLabel(row: any) {
-  return row.name || row.invoiceNo || row.purchaseNo || row.paymentNo || row.email || "this record";
+function rowLabel(t: (s: string) => string, row: any) {
+  return row.name || row.invoiceNo || row.purchaseNo || row.paymentNo || row.email || t("this record");
 }
 
 function entityLabel(title: string, createLabel: string) {
@@ -408,7 +408,7 @@ function InvoiceDetailBreakdown({ invoice }: { invoice: any }) {
               <th>{t("Qty")}</th>
               <th>{t("Unit price")}</th>
               <th>{t("Discount")}</th>
-              <th>Tax</th>
+              <th>{t("Tax")}</th>
               <th>{t("Line total")}</th>
             </tr>
           </thead>
@@ -429,7 +429,7 @@ function InvoiceDetailBreakdown({ invoice }: { invoice: any }) {
       <div className="invoice-detail-totals">
         <div><span>{t("Subtotal")}</span><strong>{moneyLabel(invoice.subtotal)}</strong></div>
         <div><span>{t("Discount")}</span><strong>{discountTotal > 0 ? moneyLabel(discountTotal) : "-"}</strong></div>
-        <div><span>Tax</span><strong>{Number(invoice.tax || 0) > 0 ? moneyLabel(invoice.tax) : "-"}</strong></div>
+        <div><span>{t("Tax")}</span><strong>{Number(invoice.tax || 0) > 0 ? moneyLabel(invoice.tax) : "-"}</strong></div>
         <div><span>{t("Paid amount")}</span><strong>{moneyLabel(invoice.paidAmount)}</strong></div>
         <div><span>{t("Remaining balance")}</span><strong>{moneyLabel(invoice.dueAmount)}</strong></div>
         <div><span>{t("Grand total")}</span><strong>{moneyLabel(invoice.total)}</strong></div>
@@ -555,7 +555,7 @@ export function CrudManager({
     return candidates.find((key) => isDateLikeKey(key) && rows.some((row) => rowDateValue(row, key))) || null;
   }, [columns, rows]);
   const dateKey = filterConfig?.dateKey === undefined ? derivedDateKey : filterConfig.dateKey;
-  const dateLabel = filterConfig?.dateLabel || columns.find((column) => column.key === dateKey)?.label || (dateKey ? prettifyKey(dateKey) : t("Date"));
+  const dateLabel = filterConfig?.dateLabel || columns.find((column) => column.key === dateKey)?.label || (dateKey ? t(prettifyKey(dateKey)) : t("Date"));
   const derivedFacetKey = useMemo(() => {
     const candidates = ["direction", "role", "categoryDisplay", "supplierDisplay", "customerDisplay", "type", "channel", "city", "area"];
     return candidates.find((key) => {
@@ -565,7 +565,7 @@ export function CrudManager({
     }) || null;
   }, [rows, statusKey]);
   const facetKey = filterConfig?.facetKey === undefined ? derivedFacetKey : filterConfig.facetKey;
-  const facetLabel = filterConfig?.facetLabel || columns.find((column) => column.key === facetKey)?.label || (facetKey ? prettifyKey(facetKey) : t("Filter"));
+  const facetLabel = filterConfig?.facetLabel || columns.find((column) => column.key === facetKey)?.label || (facetKey ? t(prettifyKey(facetKey)) : t("Filter"));
   const facetOptions = useMemo(() => filterConfig?.facetOptions?.length ? filterConfig.facetOptions : distinctValues(rows, facetKey), [facetKey, filterConfig?.facetOptions, rows]);
   const detailCanUpdate = Boolean(
     detailRow &&
@@ -797,13 +797,13 @@ export function CrudManager({
       window.setTimeout(() => (document.getElementsByName(firstKey)[0] as HTMLElement | undefined)?.focus(), 0);
       return;
     }
-    
+
     if (form.salePrice !== undefined && form.costPrice !== undefined) {
       if (Number(form.salePrice) < Number(form.costPrice)) {
         toast.warning(t("Warning: Sale price is set lower than cost price."));
       }
     }
-    
+
     setLoading(true);
     setMessage(null);
     setFieldErrors({});
@@ -902,7 +902,7 @@ export function CrudManager({
                         const error = fieldErrors[field.key] ? t(fieldErrors[field.key]) : undefined;
                         const min = field.min ?? (isNonNegativeNumberField(field) ? 0 : undefined);
                         const fieldLockedByInvoice = endpoint.includes("/payments") && field.key === "customerId" && Boolean(form.invoiceId);
-                        
+
                         if (field.showIf && !field.showIf(form)) return null;
                         if (field.showWhen) {
                           const currentValue = form[field.showWhen.key];
@@ -1122,7 +1122,7 @@ export function CrudManager({
                 <form onSubmit={submit} noValidate>
                   <div className="crud-modal-heading">
                     <div className="min-w-0">
-                      <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{mode === "edit" ? formatLegacyCopy(t, "Update {0}", rowLabel(activeRow)) : t(createLabel)}</p>
+                      <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{mode === "edit" ? formatLegacyCopy(t, "Update {0}", rowLabel(t, activeRow)) : t(createLabel)}</p>
                       <p className="mt-1 text-sm leading-6 text-muted-foreground">{customerForm ? t("Only a name is required.","Sirf naam zaroori hai.") : quickProduct ? t("Start with the item, prices and quantity.") : t("Fill in the required fields.")}</p>
                     </div>
                     <Button type="button" variant="outline" size="icon" onClick={closeDialog} title={t("Close form")}>
@@ -1170,7 +1170,7 @@ export function CrudManager({
                         <Info className="size-4" />
                       </span>
                       <div className="min-w-0">
-                        <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{t("Details for")} {rowLabel(detailRow)}</p>
+                        <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{t("Details for")} {rowLabel(t, detailRow)}</p>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("Review the full record without entering edit mode.")}</p>
                       </div>
                     </div>
@@ -1209,7 +1209,7 @@ export function CrudManager({
                         <Trash2 className="size-4" />
                       </span>
                       <div className="min-w-0">
-                        <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{deleteVerb} {rowLabel(deleteRow)}?</p>
+                        <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{t(deleteVerb)} {rowLabel(t, deleteRow)}?</p>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("This action is protected and will update the record according to your role permissions.")}</p>
                       </div>
                     </div>
@@ -1223,13 +1223,13 @@ export function CrudManager({
                       <p className="text-sm leading-6 text-muted-foreground">{formatLegacyCopy(t, "Confirm this action: {0}. You can still go back.", t(deleteVerb))}</p>
                       <div className="mt-4 rounded-2xl border border-border/70 bg-muted/20 p-4">
                         <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{t("Selected record")}</span>
-                        <strong className="mt-1 block truncate text-base">{rowLabel(deleteRow)}</strong>
+                        <strong className="mt-1 block truncate text-base">{rowLabel(t, deleteRow)}</strong>
                       </div>
                     </div>
                   </div>
                   <div className="crud-modal-footer">
                     <Button type="button" variant="destructive" onClick={() => confirmDelete(deleteRow)} disabled={loading}>
-                      {loading ? `${deleteVerb}...` : deleteVerb}
+                      {loading ? `${t(deleteVerb)}...` : t(deleteVerb)}
                     </Button>
                     <Button type="button" variant="outline" onClick={closeDialog} disabled={loading}>{t("Cancel")}</Button>
                   </div>
@@ -1257,7 +1257,7 @@ export function CrudManager({
                           <Info className="size-4" />
                         </span>
                         <div className="min-w-0">
-                          <p>{rowLabel(row)}</p>
+                          <p>{rowLabel(t, row)}</p>
                           <span>{t("Primary workspace shop profile")}</span>
                         </div>
                       </div>

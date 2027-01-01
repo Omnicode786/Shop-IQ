@@ -1,4 +1,4 @@
-import { metricWindowLabel } from "@/lib/i18n/legacy-format";
+import { legacyEnumLabel, metricWindowLabel } from "@/lib/i18n/legacy-format";
 import { getServerCopy } from "@/lib/i18n/server";
 import { Copy } from "@/components/workspace/display-language";
 import { formatLegacyCopy } from "@/lib/i18n/legacy-format";
@@ -110,7 +110,7 @@ export default async function AdminDashboard() {
                 <thead>
                   <tr>
                     <th className="px-5 py-3 text-left">{t("Product")}</th>
-                    <th className="px-5 py-3 text-right">Stock</th>
+                    <th className="px-5 py-3 text-right">{t("Stock")}</th>
                     <th className="px-5 py-3 text-right">{t("Reorder")}</th>
                     <th className="px-5 py-3 text-right">{t("Value")}</th>
                   </tr>
@@ -144,7 +144,7 @@ export default async function AdminDashboard() {
                       <td className="px-5 py-3 font-medium">{invoice.invoiceNo}</td>
                       <td className="px-5 py-3 text-muted-foreground">{invoice.customer?.name || t("Walk-in")}</td>
                       <td className="px-5 py-3 text-right tabular-nums">{money(Number(invoice.total))}</td>
-                      <td className="px-5 py-3 text-right">{String(invoice.status || "").replace(/_/g, " ")}</td>
+                      <td className="px-5 py-3 text-right">{legacyEnumLabel(t, String(invoice.status || ""))}</td>
                     </tr>
                   )) : <EmptyRows label={t("No invoices have been created yet.")} />}
                 </tbody>

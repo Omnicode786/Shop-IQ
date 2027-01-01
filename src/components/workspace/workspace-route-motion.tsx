@@ -44,7 +44,12 @@ export function WorkspaceRouteMotion() {
         last.current = trip; drill(trip, false, a);
       } else if (history && history.page===from && history.home===to) {
         drill(history, true, target());
-      } else { last.current = null; flight.current = null; }
+      } else {
+        // A visit to a restaurant tab (then Back twice) must not erase the
+        // link from which the user originally entered this workspace.
+        if (from===history?.home) last.current=null;
+        flight.current=null;
+      }
     };
     const pop = () => {
       const trip = last.current, to = pageKey(), from = committed.current;

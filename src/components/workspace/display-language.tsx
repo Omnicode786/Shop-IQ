@@ -53,6 +53,9 @@ export function useDisplayLanguage(): LocaleValue { return useContext(Context) |
 export function Copy({text, roman}:{text:string;roman?:string}) { return useDisplayLanguage().t(text,roman); }
 export function LanguageSwitch({className}:{className?:string}) {
   const { language, toggle } = useDisplayLanguage();
+  // Do not present a working-looking control until its client handler is attached.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const description = language === "en" ? "Display language: English. Switch to Roman Urdu" : "Zaban: Roman Urdu. English karein";
-  return <button type="button" className={className || "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm focus-visible:outline"} onClick={toggle} aria-label={description} title={description}><Languages size={17} aria-hidden="true"/><span lang={language === "en" ? "ur-Latn" : "en"}>{language === "en" ? "Roman Urdu" : "English"}</span></button>;
+  return <button type="button" disabled={!ready} className={className || "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm focus-visible:outline"} onClick={toggle} aria-label={description} title={description}><Languages size={17} aria-hidden="true"/><span lang={language === "en" ? "ur-Latn" : "en"}>{language === "en" ? "Roman Urdu" : "English"}</span></button>;
 }

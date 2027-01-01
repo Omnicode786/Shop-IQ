@@ -1,3 +1,4 @@
+import { getServerCopy } from "@/lib/i18n/server";
 import { NextResponse } from "next/server";
 import { endOfDay, format, startOfDay, subDays } from "date-fns";
 import { getCurrentUser } from "@/lib/auth";
@@ -72,6 +73,7 @@ export async function GET(request: Request) {
     const snapshot = await getDashboardSnapshot(user.shopId, user.role);
     const businessReport = { sales: await salesSummaryForPdf(user.shopId, startDate, endDate) };
     const pdfBytes = await buildGeneralReportPdf({
+      copy: await getServerCopy(),
       shop: user.shop,
       user: { name: user.name, email: user.email, role: user.role },
       snapshot,

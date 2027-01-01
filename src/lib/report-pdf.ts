@@ -1,3 +1,5 @@
+import { formatLegacyCopy, metricWindowLabel } from "@/lib/i18n/legacy-format";
+import { reportCopy } from "@/lib/i18n/report-copy";
 import { format } from "date-fns";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { readFile } from "node:fs/promises";
@@ -27,6 +29,7 @@ type ReportPdfInput = {
   startDate?: Date | string | null;
   endDate?: Date | string | null;
   businessReport?: any;
+  copy?: (english: string, roman?: string) => string;
 };
 
 type Fonts = {
@@ -36,6 +39,7 @@ type Fonts = {
 };
 
 type PdfContext = {
+  t: (english: string) => string;
   pdf: PDFDocument;
   page: PDFPage;
   fonts: Fonts;
@@ -156,8 +160,8 @@ function drawFooter(ctx: PdfContext) {
     thickness: 0.6,
     color: COLORS.faint
   });
-  drawText(page, "ShopIQ generated report", PAGE.margin, 14, 8, fonts.regular, COLORS.muted);
-  drawText(page, `Page ${ctx.pageNo}`, PAGE.width - PAGE.margin - 45, 14, 8, fonts.regular, COLORS.muted);
+  drawText(page, ctx.t("ShopIQ generated report"), PAGE.margin, 14, 8, fonts.regular, COLORS.muted);
+  drawText(page, formatLegacyCopy(ctx.t, "Page {0}", ctx.pageNo), PAGE.width - PAGE.margin - 45, 14, 8, fonts.regular, COLORS.muted);
 }
 
 function drawReportHeader(ctx: PdfContext, title: string, subtitle: string) {
@@ -166,8 +170,8 @@ function drawReportHeader(ctx: PdfContext, title: string, subtitle: string) {
   page.drawCircle({ x: PAGE.width - 42, y: PAGE.height - 22, size: 78, color: COLORS.blue, opacity: 0.14 });
   page.drawCircle({ x: PAGE.width - 130, y: PAGE.height - 84, size: 52, color: COLORS.violet, opacity: 0.18 });
   page.drawRectangle({ x: PAGE.margin, y: PAGE.height - 74, width: 5, height: 39, color: COLORS.lime });
-  drawText(page, title, PAGE.margin + 16, PAGE.height - 49, 22, fonts.bold, COLORS.white, 440);
-  drawText(page, subtitle, PAGE.margin + 16, PAGE.height - 68, 9, fonts.regular, rgb(0.78, 0.83, 0.92), 540);
+  drawText(page, ctx.t(title), PAGE.margin + 16, PAGE.height - 49, 22, fonts.bold, COLORS.white, 440);
+  drawText(page, ctx.t(subtitle), PAGE.margin + 16, PAGE.height - 68, 9, fonts.regular, rgb(0.78, 0.83, 0.92), 540);
 }
 
 function drawCard(page: PDFPage, x: number, y: number, width: number, height: number, color = COLORS.card) {
@@ -179,7 +183,7 @@ function drawMetricCard(ctx: PdfContext, x: number, y: number, width: number, la
   const { page, fonts } = ctx;
   drawCard(page, x, y, width, 82);
   page.drawRectangle({ x, y: y + 76, width, height: 6, color: accent });
-  drawText(page, label.toUpperCase(), x + 14, y + 55, 7.5, fonts.bold, COLORS.muted, width - 28);
+  drawText(page, ctx.t(label).toUpperCase(), x + 14, y + 55, 7.5, fonts.bold, COLORS.muted, width - 28);
   drawText(page, value, x + 14, y + 31, 17, fonts.bold, COLORS.ink, width - 28);
   drawText(page, helper, x + 14, y + 15, 8, fonts.regular, COLORS.muted, width - 28);
 }
@@ -187,14 +191,14 @@ function drawMetricCard(ctx: PdfContext, x: number, y: number, width: number, la
 function drawSectionTitle(ctx: PdfContext, title: string, subtitle: string, y: number) {
   const { page, fonts } = ctx;
   page.drawRectangle({ x: PAGE.margin, y: y + 3, width: 4, height: 28, color: COLORS.blue });
-  drawText(page, title, PAGE.margin + 14, y + 19, 15, fonts.bold, COLORS.ink, 360);
-  drawText(page, subtitle, PAGE.margin + 14, y + 4, 8.5, fonts.regular, COLORS.muted, 560);
+  drawText(page, ctx.t(title), PAGE.margin + 14, y + 19, 15, fonts.bold, COLORS.ink, 360);
+  drawText(page, ctx.t(subtitle), PAGE.margin + 14, y + 4, 8.5, fonts.regular, COLORS.muted, 560);
 }
 
 function drawHorizontalBars(ctx: PdfContext, title: string, rows: Array<{ name: string; value: number }>, x: number, y: number, width: number, height: number, formatValue: (value: number) => string) {
   const { page, fonts } = ctx;
   drawCard(page, x, y, width, height);
-  drawText(page, title, x + 14, y + height - 23, 12, fonts.bold, COLORS.ink, width - 28);
+  drawText(page, ctx.t(title), x + 14, y + height - 23, 12, fonts.bold, COLORS.ink, width - 28);
   const max = Math.max(...rows.map((row) => row.value), 1);
   const rowHeight = Math.min(22, (height - 48) / Math.max(rows.length, 1));
   rows.slice(0, 8).forEach((row, index) => {
@@ -210,7 +214,7 @@ function drawHorizontalBars(ctx: PdfContext, title: string, rows: Array<{ name: 
 function drawTimelineBars(ctx: PdfContext, title: string, rows: Array<{ name: string; value: number; secondaryValue?: number }>, x: number, y: number, width: number, height: number) {
   const { page, fonts } = ctx;
   drawCard(page, x, y, width, height);
-  drawText(page, title, x + 14, y + height - 23, 12, fonts.bold, COLORS.ink, width - 28);
+  drawText(page, ctx.t(title), x + 14, y + height - 23, 12, fonts.bold, COLORS.ink, width - 28);
   const chartX = x + 22;
   const chartY = y + 28;
   const chartW = width - 44;
@@ -238,13 +242,13 @@ function drawTable<T>(ctx: PdfContext, title: string, rows: T[], columns: TableC
   const titleHeight = 34;
   const height = titleHeight + rowHeight * (Math.min(rows.length, rowLimit) + 1) + 10;
   drawCard(page, x, y, width, height);
-  drawText(page, title, x + 14, y + height - 22, 12, fonts.bold, COLORS.ink, width - 28);
+  drawText(page, ctx.t(title), x + 14, y + height - 22, 12, fonts.bold, COLORS.ink, width - 28);
 
   let cursorX = x + 14;
   const headerY = y + height - titleHeight - 14;
   page.drawRectangle({ x: x + 10, y: headerY - 4, width: width - 20, height: 18, color: rgb(0.92, 0.94, 0.98) });
   columns.forEach((column) => {
-    drawText(page, column.header.toUpperCase(), cursorX, headerY, 6.8, fonts.bold, COLORS.muted, column.width - 4);
+    drawText(page, ctx.t(column.header).toUpperCase(), cursorX, headerY, 6.8, fonts.bold, COLORS.muted, column.width - 4);
     cursorX += column.width;
   });
 
@@ -270,21 +274,21 @@ function drawTable<T>(ctx: PdfContext, title: string, rows: T[], columns: TableC
   return height;
 }
 
-function invoiceRows(snapshot: any) {
+function invoiceRows(snapshot: any, t: (s: string) => string) {
   return (snapshot.invoices ?? []).map((invoice: any) => ({
     invoiceNo: invoice.invoiceNo,
-    customer: invoice.customer?.name || "Walk-in",
-    status: invoice.status,
+    customer: invoice.customer?.name || t("Walk-in"),
+    status: t(invoice.status),
     total: money(invoice.total),
     due: money(invoice.dueAmount),
     date: invoice.invoiceDate ? format(new Date(invoice.invoiceDate), "dd MMM") : "-"
   }));
 }
 
-function movementRows(snapshot: any) {
+function movementRows(snapshot: any, t: (s: string) => string) {
   return (snapshot.movements ?? []).map((movement: any) => ({
     product: movement.product?.name || "-",
-    type: movement.type,
+    type: t(movement.type),
     quantity: movement.quantity,
     afterQty: movement.afterQty,
     date: movement.movedAt ? format(new Date(movement.movedAt), "dd MMM") : "-"
@@ -299,35 +303,38 @@ function activityRows(snapshot: any) {
   }));
 }
 
-function buildSummaryText(snapshot: any, reportType: ReportType = "general", businessReport?: any) {
+function buildSummaryText(t: (s: string) => string, snapshot: any, reportType: ReportType = "general", businessReport?: any) {
   const sales = businessReport?.sales;
   if (reportType === "sales_report" && sales?.ok !== false) {
-    return `This sales report is based on ${num(sales?.invoiceCount)} invoice records, ${money(sales?.grossSales)} gross sales, ${money(sales?.cashReceived)} cash received and ${num(sales?.itemsSold)} items sold in the selected period. Follow the highest selling products and unpaid invoices before planning the next purchase cycle.`;
+    return formatLegacyCopy(t, "This sales report is based on {0} invoice records, {1} gross sales, {2} cash received and {3} items sold in the selected period. Follow the highest selling products and unpaid invoices before planning the next purchase cycle.", num(sales?.invoiceCount), money(sales?.grossSales), money(sales?.cashReceived), num(sales?.itemsSold));
   }
   if (reportType === "profit_loss_report" && sales?.ok !== false) {
-    return `This profit and loss view shows ${money(sales?.grossSales)} gross sales and ${money(sales?.grossProfit)} estimated gross profit from invoice item margins in the selected period. Watch discounting, unpaid invoice value and low-margin fast movers before increasing stock exposure.`;
+    return formatLegacyCopy(t, "This profit and loss view shows {0} gross sales and {1} estimated gross profit from invoice item margins in the selected period. Watch discounting, unpaid invoice value and low-margin fast movers before increasing stock exposure.", money(sales?.grossSales), money(sales?.grossProfit));
   }
   if (reportType === "inventory_report" || reportType === "stock_movement_report") {
-    return `This inventory report uses current stock, low-stock thresholds, category value and recent movement records. Prioritize products below reorder level, then compare sales movement against stock on hand before purchasing.`;
+    return t("This inventory report uses current stock, low-stock thresholds, category value and recent movement records. Prioritize products below reorder level, then compare sales movement against stock on hand before purchasing.");
   }
   if (reportType === "customer_report" || reportType === "dues_report") {
-    return `This customer report focuses on receivables and ledger pressure. The highest balances should be reviewed first, especially customers with repeated partial or unpaid invoices.`;
+    return t("This customer report focuses on receivables and ledger pressure. The highest balances should be reviewed first, especially customers with repeated partial or unpaid invoices.");
   }
   if (reportType === "supplier_report") {
-    return `This supplier report focuses on payables, supplier balances and purchase pressure visible to the current role. Time supplier payouts against customer collections and current sales velocity.`;
+    return t("This supplier report focuses on payables, supplier balances and purchase pressure visible to the current role. Time supplier payouts against customer collections and current sales velocity.");
   }
   const stockRisk = num(snapshot.metrics?.stockRiskScore);
   const dueGap = num(snapshot.metrics?.customerDues) - num(snapshot.metrics?.supplierDues);
   const riskCopy = stockRisk > 35 ? "Stock risk needs attention because a meaningful part of the catalog is near reorder level." : "Stock control is stable, with only a limited set of products near reorder level.";
   const duesCopy = dueGap >= 0 ? "Customer receivables are higher than supplier payables, so collection discipline should stay visible." : "Supplier payables are currently heavier than customer receivables, so outgoing cash needs careful timing.";
-  return `${riskCopy} ${duesCopy} Fast movers and category concentration should guide the next purchase cycle.`;
+  return `${t(riskCopy)} ${t(duesCopy)} ${t("Fast movers and category concentration should guide the next purchase cycle.")}`;
 }
 
-export async function buildGeneralReportPdf({ shop, user, snapshot, generatedAt = new Date(), reportType: rawReportType = "general", startDate, endDate, businessReport }: ReportPdfInput) {
+export async function buildGeneralReportPdf({ shop, user, snapshot, generatedAt = new Date(), reportType: rawReportType = "general", startDate, endDate, businessReport, copy = (en) => en }: ReportPdfInput) {
+  // Only authored labels and known application enums go through t. Never pass merchant content.
+  const t = (en: string) => copy(en, Object.hasOwn(reportCopy, en) ? reportCopy[en] : undefined);
   const reportType = normalizeReportType(rawReportType);
-  const title = `${reportLabel(reportType)} PDF Report`;
-  const description = reportDescription(reportType);
-  const rangeLabel = reportRangeLabel(startDate, endDate);
+  const title = formatLegacyCopy(t, "{0} PDF Report", t(reportLabel(reportType)));
+  const description = t(reportDescription(reportType));
+  const rawRange = reportRangeLabel(startDate, endDate);
+  const rangeLabel = rawRange === "Current reporting window" ? t(rawRange) : rawRange;
   const sales = businessReport?.sales;
   const pdf = await PDFDocument.create();
   const fonts: Fonts = {
@@ -337,7 +344,7 @@ export async function buildGeneralReportPdf({ shop, user, snapshot, generatedAt 
   };
 
   const ctx: PdfContext = {
-    pdf,
+    t, pdf,
     page: pdf.addPage([PAGE.width, PAGE.height]),
     fonts,
     pageNo: 1,
@@ -361,27 +368,27 @@ export async function buildGeneralReportPdf({ shop, user, snapshot, generatedAt 
   }
 
   drawText(page, title, PAGE.margin + 18, PAGE.height - 112, 28, fonts.bold, COLORS.white, 420);
-  drawWrappedText(page, `${shop.name} - ${shop.city || "Business workspace"} - ${rangeLabel} - generated ${format(generatedAt, "dd MMM yyyy, hh:mm a")}`, PAGE.margin + 18, PAGE.height - 138, 520, 10, fonts.regular, rgb(0.78, 0.83, 0.92), 2);
-  drawText(page, `Prepared for ${user.name} (${user.role})`, PAGE.margin + 18, PAGE.height - 172, 10, fonts.regular, rgb(0.78, 0.83, 0.92), 420);
+  drawWrappedText(page, formatLegacyCopy(t, "{0} - {1} - {2} - generated {3}", shop.name, shop.city || t("Business workspace"), rangeLabel, format(generatedAt, "dd MMM yyyy, hh:mm a")), PAGE.margin + 18, PAGE.height - 138, 520, 10, fonts.regular, rgb(0.78, 0.83, 0.92), 2);
+  drawText(page, formatLegacyCopy(t, "Prepared for {0} ({1})", user.name, t(user.role)), PAGE.margin + 18, PAGE.height - 172, 10, fonts.regular, rgb(0.78, 0.83, 0.92), 420);
 
   drawCard(page, PAGE.width - 278, PAGE.height - 178, 218, 92, rgb(0.1, 0.13, 0.22));
-  drawText(page, "REPORT WINDOW", PAGE.width - 258, PAGE.height - 114, 7.5, fonts.bold, rgb(0.78, 0.83, 0.92));
-  drawText(page, rangeLabel || snapshot.metrics?.revenueWindowLabel || "Current reporting period", PAGE.width - 258, PAGE.height - 135, 13, fonts.bold, COLORS.white, 176);
-  drawText(page, `${sales?.invoiceCount ?? snapshot.invoices?.length ?? 0} invoice records analyzed`, PAGE.width - 258, PAGE.height - 154, 8.5, fonts.regular, rgb(0.78, 0.83, 0.92), 176);
+  drawText(page, t("REPORT WINDOW"), PAGE.width - 258, PAGE.height - 114, 7.5, fonts.bold, rgb(0.78, 0.83, 0.92));
+  drawText(page, rangeLabel || metricWindowLabel(t, snapshot.metrics?.revenueWindowLabel || "Current reporting period"), PAGE.width - 258, PAGE.height - 135, 13, fonts.bold, COLORS.white, 176);
+  drawText(page, formatLegacyCopy(t, "{0} invoice records analyzed", sales?.invoiceCount ?? snapshot.invoices?.length ?? 0), PAGE.width - 258, PAGE.height - 154, 8.5, fonts.regular, rgb(0.78, 0.83, 0.92), 176);
 
   const metricsY = PAGE.height - 326;
   const cardW = 238;
-  drawMetricCard(ctx, PAGE.margin, metricsY, cardW, "Revenue", money(sales?.grossSales ?? snapshot.metrics?.monthlyRevenue), sales ? "Selected report period" : snapshot.metrics?.revenueWindowLabel || "Reporting revenue", COLORS.blue);
-  drawMetricCard(ctx, PAGE.margin + cardW + 18, metricsY, cardW, "Inventory value", money(snapshot.metrics?.inventoryValue), `${snapshot.metrics?.productCount || 0} active products`, COLORS.violet);
-  drawMetricCard(ctx, PAGE.margin + (cardW + 18) * 2, metricsY, cardW, "Stock risk", `${Math.round(num(snapshot.metrics?.stockRiskScore))}%`, `${snapshot.metrics?.lowStockCount || 0} low stock products`, COLORS.amber);
+  drawMetricCard(ctx, PAGE.margin, metricsY, cardW, "Revenue", money(sales?.grossSales ?? snapshot.metrics?.monthlyRevenue), sales ? t("Selected report period") : metricWindowLabel(t, snapshot.metrics?.revenueWindowLabel || "Reporting revenue"), COLORS.blue);
+  drawMetricCard(ctx, PAGE.margin + cardW + 18, metricsY, cardW, "Inventory value", money(snapshot.metrics?.inventoryValue), formatLegacyCopy(t, "{0} active products", snapshot.metrics?.productCount || 0), COLORS.violet);
+  drawMetricCard(ctx, PAGE.margin + (cardW + 18) * 2, metricsY, cardW, "Stock risk", `${Math.round(num(snapshot.metrics?.stockRiskScore))}%`, formatLegacyCopy(t, "{0} low stock products", snapshot.metrics?.lowStockCount || 0), COLORS.amber);
 
-  drawMetricCard(ctx, PAGE.margin, metricsY - 104, cardW, "Customer dues", money(snapshot.metrics?.customerDues), "Receivable balance", COLORS.emerald);
-  drawMetricCard(ctx, PAGE.margin + cardW + 18, metricsY - 104, cardW, reportType === "profit_loss_report" ? "Gross profit" : "Supplier payables", money(reportType === "profit_loss_report" ? sales?.grossProfit : snapshot.metrics?.supplierDues), reportType === "profit_loss_report" ? "Estimated item margin" : "Outstanding supplier balance", COLORS.rose);
-  drawMetricCard(ctx, PAGE.margin + (cardW + 18) * 2, metricsY - 104, cardW, sales ? "Cash received" : "Today sales", money(sales?.cashReceived ?? snapshot.metrics?.todaySales), sales ? "Customer receipts in range" : snapshot.metrics?.salesWindowLabel || "Today", COLORS.cyan);
+  drawMetricCard(ctx, PAGE.margin, metricsY - 104, cardW, "Customer dues", money(snapshot.metrics?.customerDues), t("Receivable balance"), COLORS.emerald);
+  drawMetricCard(ctx, PAGE.margin + cardW + 18, metricsY - 104, cardW, reportType === "profit_loss_report" ? "Gross profit" : "Supplier payables", money(reportType === "profit_loss_report" ? sales?.grossProfit : snapshot.metrics?.supplierDues), t(reportType === "profit_loss_report" ? "Estimated item margin" : "Outstanding supplier balance"), COLORS.rose);
+  drawMetricCard(ctx, PAGE.margin + (cardW + 18) * 2, metricsY - 104, cardW, sales ? "Cash received" : "Today sales", money(sales?.cashReceived ?? snapshot.metrics?.todaySales), sales ? t("Customer receipts in range") : metricWindowLabel(t, snapshot.metrics?.salesWindowLabel || "Today"), COLORS.cyan);
 
   drawCard(page, PAGE.margin, 58, PAGE.width - PAGE.margin * 2, 82);
-  drawText(page, "Executive reading", PAGE.margin + 18, 112, 14, fonts.bold, COLORS.ink);
-  drawWrappedText(page, `${description} ${buildSummaryText(snapshot, reportType, businessReport)}`, PAGE.margin + 18, 93, PAGE.width - PAGE.margin * 2 - 36, 9.2, fonts.regular, COLORS.muted, 3);
+  drawText(page, t("Executive reading"), PAGE.margin + 18, 112, 14, fonts.bold, COLORS.ink);
+  drawWrappedText(page, `${description} ${buildSummaryText(t, snapshot, reportType, businessReport)}`, PAGE.margin + 18, 93, PAGE.width - PAGE.margin * 2 - 36, 9.2, fonts.regular, COLORS.muted, 3);
 
   addPage(ctx);
   drawReportHeader(ctx, "Charts And Operating Signals", "Live report charts transformed into a compact PDF command board.");
@@ -390,7 +397,7 @@ export async function buildGeneralReportPdf({ shop, user, snapshot, generatedAt 
   drawTimelineBars(ctx, "Revenue trend", snapshot.charts?.revenueTimeline ?? [], PAGE.margin, 314, 362, 150);
   drawTimelineBars(ctx, "Receipts vs payouts", snapshot.charts?.cashflowTimeline ?? [], PAGE.margin + 390, 314, 376, 150);
   drawHorizontalBars(ctx, "Category inventory value", snapshot.charts?.categoryValue ?? [], PAGE.margin, 104, 362, 170, (value) => money(value, true));
-  drawHorizontalBars(ctx, "Payment method mix", snapshot.charts?.paymentMethodMix ?? [], PAGE.margin + 390, 104, 376, 170, (value) => money(value, true));
+  drawHorizontalBars(ctx, "Payment method mix", (snapshot.charts?.paymentMethodMix ?? []).map((entry: {name: string; value: number}) => ({...entry, name: t(entry.name)})), PAGE.margin + 390, 104, 376, 170, (value) => money(value, true));
 
   addPage(ctx);
   drawReportHeader(ctx, reportType === "customer_report" || reportType === "dues_report" ? "Customer Dues And Ledger Pressure" : "Products, Stock And Dues", "Operational lists used for purchase planning, credit control and daily follow-up.");
@@ -455,7 +462,7 @@ export async function buildGeneralReportPdf({ shop, user, snapshot, generatedAt 
   drawTable(
     ctx,
     "Recent invoices",
-    invoiceRows(snapshot),
+    invoiceRows(snapshot, t),
     [
       { header: "Invoice", width: 98, get: (row: any) => row.invoiceNo },
       { header: "Customer", width: 150, get: (row: any) => row.customer },
@@ -472,7 +479,7 @@ export async function buildGeneralReportPdf({ shop, user, snapshot, generatedAt 
   drawTable(
     ctx,
     "Recent stock movements",
-    movementRows(snapshot),
+    movementRows(snapshot, t),
     [
       { header: "Product", width: 200, get: (row: any) => row.product },
       { header: "Type", width: 82, get: (row: any) => row.type },
@@ -490,9 +497,9 @@ export async function buildGeneralReportPdf({ shop, user, snapshot, generatedAt 
     "Activity log",
     activityRows(snapshot),
     [
-      { header: "Type", width: 92, get: (row: any) => row.type },
-      { header: "Title", width: 166, get: (row: any) => row.title },
-      { header: "Date", width: 48, get: (row: any) => row.date }
+      { header: "Type", width: 56, get: (row: any) => row.type },
+      { header: "Title", width: 105, get: (row: any) => row.title },
+      { header: "Date", width: 45, get: (row: any) => row.date }
     ],
     PAGE.margin + 532,
     144,
@@ -501,7 +508,7 @@ export async function buildGeneralReportPdf({ shop, user, snapshot, generatedAt 
   );
 
   drawFooter(ctx);
-  pdf.setTitle(`${shop.name} ${reportLabel(reportType)} Report`);
+  pdf.setTitle(formatLegacyCopy(t, "{0} {1} Report", shop.name, t(reportLabel(reportType))));
   pdf.setAuthor("ShopIQ");
   pdf.setSubject(description);
   pdf.setCreator("ShopIQ Reports");

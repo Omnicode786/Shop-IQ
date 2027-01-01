@@ -16,7 +16,7 @@ export function ReportExportButton() {
       const response = await fetch("/api/reports/export", { cache: "no-store" });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || t("Unable to export report."));
+        throw new Error(t(data.error || "Unable to export report."));
       }
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);

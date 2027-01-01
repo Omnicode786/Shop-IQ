@@ -385,7 +385,7 @@ export function DashboardRevenueChart({ data, total, label }: { data: TimelineDa
         }
       ]
     }),
-    [palette, points]
+    [palette, points, t]
   );
 
   const options = useMemo(
@@ -549,7 +549,7 @@ export function DashboardPaymentMixChart({ data }: { data: SegmentDatum[] }) {
         }
       ]
     }),
-    [palette, rows]
+    [palette, rows, t]
   );
 
   const options = useMemo(

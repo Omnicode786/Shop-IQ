@@ -125,7 +125,7 @@ export default async function Suppliers({ searchParams: pendingParams }: { searc
             { key: "balanceAdjustmentNote", label: t("Adjustment note"), type: "text", hideOnCreate: true, span: "full" },
             { key: "reliabilityScore", label: t("Reliability score"), type: "number" },
             { key: "status", label: t("Status"), type: "select", options: [{ label: t("Active"), value: "ACTIVE" }, { label: t("Inactive"), value: "INACTIVE" }] },
-            { key: "notes", label: "Notes", type: "textarea", span: "full" }
+            { key: "notes", label: t("Notes"), type: "textarea", span: "full" }
           ]}
           columns={[
             { key: "name", label: "Supplier" },

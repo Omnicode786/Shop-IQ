@@ -206,7 +206,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
           cache: "no-store"
         });
         const supplierData = await supplierResponse.json().catch(() => ({}));
-        if (!supplierResponse.ok) throw new Error(supplierData.error || t("Unable to create supplier."));
+        if (!supplierResponse.ok) throw new Error(t(supplierData.error || "Unable to create supplier."));
         supplierId = supplierData.supplier?.id;
         if(supplierId){const saved=supplierId;setForm(current=>({...current,supplierId:saved}));setCreateSupplier(false);}
         toast.success(t("Supplier created successfully."));
@@ -227,7 +227,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
         cache: "no-store"
       });
       const purchaseData = await purchaseResponse.json().catch(() => ({}));
-      if (!purchaseResponse.ok) throw new Error(purchaseData.error || t("Unable to create purchase."));
+      if (!purchaseResponse.ok) throw new Error(t(purchaseData.error || "Unable to create purchase."));
 
       toast.success(delivery==="ORDERED"?t("Order saved. No stock has arrived yet."):t("Goods received and stock updated."));
       close({ force: true, resetAfter: true });
@@ -352,7 +352,7 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
                         <small>{delivery==="ORDERED"?t("No payable until delivery"):due > 0 ? formatLegacyCopy(t, "{0} payable", money(due)) : t("Fully paid")}</small>
                       </div>
                       <label className="crud-field">
-                        <span className="crud-field-label">Notes</span>
+                        <span className="crud-field-label">{t("Notes")}</span>
                         <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder={t("Optional receiving note")} />
                       </label>
                     </div>

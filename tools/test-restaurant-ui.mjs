@@ -101,7 +101,7 @@ try {
   await tableTicket.getByRole("button",{name:"Accept order"}).click();
   await page.getByRole("dialog").getByRole("button",{name:"Accept order"}).click();
   await tableTicket.getByText("Waiting",{exact:true}).waitFor();
-  await page.getByRole("button",{name:/Navigation language: English/}).click();
+  await page.getByRole("button",{name:/(?:Display|Navigation) language: English/i}).click();
   await main.getByText("Restaurant ka counter",{exact:true}).waitFor();
 
   console.log(
