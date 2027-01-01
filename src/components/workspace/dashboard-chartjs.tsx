@@ -1,4 +1,5 @@
 "use client";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -337,6 +338,7 @@ function ChartCard({
   className?: string;
   compact?: boolean;
 }) {
+  const { t } = useDisplayLanguage();
   const { ref, visible } = useInViewOnce();
 
   return (
@@ -351,7 +353,7 @@ function ChartCard({
             </div>
             {value ? <strong>{value}</strong> : null}
           </div>
-          {visible ? children : <div className="dashboard-chart-wait" aria-label="Chart will animate when visible" />}
+          {visible ? children : <div className="dashboard-chart-wait" aria-label={t("Chart will animate when visible")} />}
         </CardContent>
       </Card>
     </div>
@@ -359,6 +361,7 @@ function ChartCard({
 }
 
 export function DashboardRevenueChart({ data, total, label }: { data: TimelineDatum[]; total: number; label: string }) {
+  const { t } = useDisplayLanguage();
   const palette = useChartPalette();
   const points = useMemo(() => cleanTimeline(data), [data]);
   const height = points.length <= 3 ? 192 : 246;
@@ -368,7 +371,7 @@ export function DashboardRevenueChart({ data, total, label }: { data: TimelineDa
       labels: points.map((item) => item.label),
       datasets: [
         {
-          label: "Revenue",
+          label: t("Revenue"),
           data: points.map((item) => item.value),
           borderColor: palette.colors[1],
           backgroundColor: hslVar("--primary", "hsl(10 100% 53%)", 0.14),
@@ -444,19 +447,20 @@ export function DashboardRevenueChart({ data, total, label }: { data: TimelineDa
   );
 
   return (
-    <ChartCard title="Revenue trend" description={label} value={money(total)} meta={`${points.length} active day${points.length === 1 ? "" : "s"}`} className="dashboard-chart-card-wide">
+    <ChartCard title={t("Revenue trend")} description={label} value={money(total)} meta={`${points.length} active day${points.length === 1 ? "" : "s"}`} className="dashboard-chart-card-wide">
       {points.length ? (
         <div className="dashboard-chart-canvas" style={{ height }}>
           <Line key={palette.key} data={chartData} options={options} />
         </div>
       ) : (
-        <EmptyChartState message="No revenue has been recorded in the active dashboard window." />
+        <EmptyChartState message={t("No revenue has been recorded in the active dashboard window.")} />
       )}
     </ChartCard>
   );
 }
 
 export function DashboardCategoryPie({ data, total }: { data: SegmentDatum[]; total: number }) {
+  const { t } = useDisplayLanguage();
   const palette = useChartPalette();
   const segments = useMemo(() => cleanSegments(data, 6), [data]);
   const visibleTotal = segments.reduce((sum, item) => sum + item.value, 0);
@@ -514,19 +518,20 @@ export function DashboardCategoryPie({ data, total }: { data: SegmentDatum[]; to
   );
 
   return (
-    <ChartCard title="Inventory by category" description="Only categories with actual inventory value are shown." value={compactMoney(total)} meta={`${segments.length} group${segments.length === 1 ? "" : "s"}`} compact>
+    <ChartCard title={t("Inventory by category")} description={t("Only categories with actual inventory value are shown.")} value={compactMoney(total)} meta={`${segments.length} group${segments.length === 1 ? "" : "s"}`} compact>
       {segments.length ? (
         <div className="dashboard-chart-canvas dashboard-pie-canvas" style={{ height }}>
           <Pie key={palette.key} data={chartData} options={options} />
         </div>
       ) : (
-        <EmptyChartState message="No inventory value is available for category analysis yet." />
+        <EmptyChartState message={t("No inventory value is available for category analysis yet.")} />
       )}
     </ChartCard>
   );
 }
 
 export function DashboardPaymentMixChart({ data }: { data: SegmentDatum[] }) {
+  const { t } = useDisplayLanguage();
   const palette = useChartPalette();
   const rows = useMemo(() => cleanSegments(data, 6), [data]);
   const height = rows.length <= 3 ? 178 : 228;
@@ -536,7 +541,7 @@ export function DashboardPaymentMixChart({ data }: { data: SegmentDatum[] }) {
       labels: rows.map((item) => item.name),
       datasets: [
         {
-          label: "Collected",
+          label: t("Collected"),
           data: rows.map((item) => item.value),
           backgroundColor: rows.map((_, index) => palette.colors[(index + 1) % palette.colors.length]),
           borderRadius: 10,
@@ -597,13 +602,13 @@ export function DashboardPaymentMixChart({ data }: { data: SegmentDatum[] }) {
   );
 
   return (
-    <ChartCard title="Payment mix" description="Collection channels ranked by actual received amount." meta={`${rows.length} method${rows.length === 1 ? "" : "s"}`} compact>
+    <ChartCard title={t("Payment mix")} description={t("Collection channels ranked by actual received amount.")} meta={`${rows.length} method${rows.length === 1 ? "" : "s"}`} compact>
       {rows.length ? (
         <div className="dashboard-chart-canvas" style={{ height }}>
           <Bar key={palette.key} data={chartData} options={options} />
         </div>
       ) : (
-        <EmptyChartState message="No payments have been received in this dashboard window." />
+        <EmptyChartState message={t("No payments have been received in this dashboard window.")} />
       )}
     </ChartCard>
   );

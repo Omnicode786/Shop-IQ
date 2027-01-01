@@ -1,4 +1,5 @@
 "use client";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
 
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, Layers3, Monitor, MoonStar, Palette, Sparkles, SunMedium } from "lucide-react";
@@ -37,14 +38,15 @@ const uiModes: Array<{
 ];
 
 export function SettingsTabs({ profilePanel }: { profilePanel: ReactNode }) {
+  const { t } = useDisplayLanguage();
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
 
   const tabs = useMemo(
     () => [
-      { value: "profile" as const, label: "Profile", description: "Shop identity" },
-      { value: "appearance" as const, label: "Appearance", description: "Themes and modes" }
+      { value: "profile" as const, label: "Profile", description: t("Shop identity") },
+      { value: "appearance" as const, label: t("Appearance"), description: t("Themes and modes") }
     ],
-    []
+    [t]
   );
 
   return (
@@ -83,6 +85,7 @@ export function SettingsTabs({ profilePanel }: { profilePanel: ReactNode }) {
 }
 
 export function AppearanceSettingsPanel() {
+  const { t } = useDisplayLanguage();
   const { mounted, theme, resolvedTheme, uiMode, shadcnTheme, setTheme, setUiMode, setShadcnTheme } = useTheme();
   const activeTheme = mounted ? theme : "system";
   const activeResolvedTheme = mounted ? resolvedTheme : "light";
@@ -95,10 +98,8 @@ export function AppearanceSettingsPanel() {
         <CardHeader className="pb-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <CardTitle>Appearance</CardTitle>
-              <CardDescription>
-                Theme controls now live here, with the same saved preferences used across the whole workspace.
-              </CardDescription>
+              <CardTitle>{t("Appearance")}</CardTitle>
+              <CardDescription>{t("Theme controls now live here, with the same saved preferences used across the whole workspace.")}</CardDescription>
             </div>
             <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <Palette className="size-5" />
@@ -108,18 +109,16 @@ export function AppearanceSettingsPanel() {
         <CardContent className="space-y-5">
           <section className="space-y-3">
             <div>
-              <p className="text-sm font-semibold">Color mode</p>
-              <p className="text-xs leading-5 text-muted-foreground">
-                Current surface resolves to {activeResolvedTheme} mode.
-              </p>
+              <p className="text-sm font-semibold">{t("Color mode")}</p>
+              <p className="text-xs leading-5 text-muted-foreground">{t("Current surface resolves to")} {t(activeResolvedTheme === "light" ? "Light" : "Dark")} {t("mode.")}</p>
             </div>
             <div className="grid gap-2 sm:grid-cols-3">
               {displayModes.map((mode) => (
                 <ThemeChoice
                   key={mode.value}
                   icon={mode.icon}
-                  label={mode.label}
-                  description={mode.description}
+                  label={t(mode.label)}
+                  description={t(mode.description)}
                   active={activeTheme === mode.value}
                   onClick={() => setTheme(mode.value)}
                 />
@@ -129,18 +128,16 @@ export function AppearanceSettingsPanel() {
 
           <section className="space-y-3">
             <div>
-              <p className="text-sm font-semibold">UI mode</p>
-              <p className="text-xs leading-5 text-muted-foreground">
-                Switch between the classic ShopIQ interface and liquid glass mode.
-              </p>
+              <p className="text-sm font-semibold">{t("UI mode")}</p>
+              <p className="text-xs leading-5 text-muted-foreground">{t("Switch between the classic ShopIQ interface and liquid glass mode.")}</p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {uiModes.map((mode) => (
                 <ThemeChoice
                   key={mode.value}
                   icon={mode.icon}
-                  label={mode.label}
-                  description={mode.description}
+                  label={t(mode.label)}
+                  description={t(mode.description)}
                   active={activeUiMode === mode.value}
                   onClick={() => setUiMode(mode.value)}
                 />
@@ -152,10 +149,8 @@ export function AppearanceSettingsPanel() {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle>Theme preset</CardTitle>
-          <CardDescription>
-            Pick the same ShopIQ and TweakCN palettes that were previously available from the navbar.
-          </CardDescription>
+          <CardTitle>{t("Theme preset")}</CardTitle>
+          <CardDescription>{t("Pick the same ShopIQ and TweakCN palettes that were previously available from the navbar.")}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -215,6 +210,7 @@ function PresetChoice({
   active: boolean;
   onClick: () => void;
 }) {
+  const { t } = useDisplayLanguage();
   return (
     <button
       type="button"
@@ -230,7 +226,7 @@ function PresetChoice({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold">{preset.label}</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">{preset.description}</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{t(preset.description)}</p>
         </div>
         <span
           className={cn(

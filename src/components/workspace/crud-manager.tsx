@@ -1,8 +1,12 @@
 "use client";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
+import { formatLegacyCopy, legacyEnumLabel } from "@/lib/i18n/legacy-format";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ComponentProps, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Edit3, Eye, Filter, Info, Plus, Search, ShieldAlert, Trash2, X } from "lucide-react";
+import { ContactRound, MapPin, WalletCards, NotebookPen } from "lucide-react";
+import { FormDisclosure } from "./form-disclosure";
 import { PrintLink } from "@/components/printing/print-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -142,34 +146,34 @@ function autoCompleteFor(field: Field) {
   return "off";
 }
 
-function validateForm(fields: Field[], form: Record<string, any>, mode: "create" | "edit", endpoint: string, submitShape?: Props["submitShape"]) {
+function validateForm(t: (s: string) => string, fields: Field[], form: Record<string, any>, mode: "create" | "edit", endpoint: string, submitShape?: Props["submitShape"]) {
   const errors: Record<string, string> = {};
   for (const field of fields) {
     const value = form[field.key];
     const empty = isBlank(value);
     if (field.required && empty) {
-      errors[field.key] = `${field.label} is required.`;
+      errors[field.key] = formatLegacyCopy(t, "{0} is required.", field.label);
       continue;
     }
     if (empty) continue;
     if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim())) {
-      errors[field.key] = "Enter a valid email address.";
+      errors[field.key] = t("Enter a valid email address.");
     }
     if (field.type === "password" && String(value).length > 0 && String(value).length < 8) {
-      errors[field.key] = "Password must be at least 8 characters.";
+      errors[field.key] = t("Password must be at least 8 characters.");
     }
     if (field.type === "number") {
       const numberValue = Number(value);
       if (!Number.isFinite(numberValue)) {
-        errors[field.key] = `${field.label} must be a valid number.`;
+        errors[field.key] = formatLegacyCopy(t, "{0} must be a valid number.", field.label);
         continue;
       }
       const min = field.min ?? (isNonNegativeNumberField(field) ? 0 : undefined);
-      if (min !== undefined && numberValue < min) errors[field.key] = `${field.label} must be ${min === 0 ? "zero or more" : `at least ${min}`}.`;
-      if (field.max !== undefined && numberValue > field.max) errors[field.key] = `${field.label} must be ${field.max} or less.`;
-      if (field.key === "reliabilityScore" && (numberValue < 0 || numberValue > 100)) errors[field.key] = "Reliability score must be between 0 and 100.";
+      if (min !== undefined && numberValue < min) errors[field.key] = formatLegacyCopy(t, "{0} must be {1}.", field.label, min === 0 ? t("zero or more") : formatLegacyCopy(t, "at least {0}", min));
+      if (field.max !== undefined && numberValue > field.max) errors[field.key] = formatLegacyCopy(t, "{0} must be {1} or less.", field.label, field.max);
+      if (field.key === "reliabilityScore" && (numberValue < 0 || numberValue > 100)) errors[field.key] = t("Reliability score must be between 0 and 100.");
       if ((field.key === "amount" || (mode === "create" && ["quantity", "unitCost"].includes(field.key))) && numberValue <= 0) {
-        errors[field.key] = `${field.label} must be greater than zero.`;
+        errors[field.key] = formatLegacyCopy(t, "{0} must be greater than zero.", field.label);
       }
     }
   }
@@ -181,52 +185,52 @@ function validateForm(fields: Field[], form: Record<string, any>, mode: "create"
     const purchaseOption = fields.find((field) => field.key === "purchaseId")?.options?.find((option) => option.value === form.purchaseId);
     const purchaseMeta = purchaseOption?.meta;
     if (direction === "CUSTOMER_IN" && !form.customerId && !form.invoiceId) {
-      errors.customerId = "Choose a customer or link an invoice.";
+      errors.customerId = t("Choose a customer or link an invoice.");
     }
     if (direction === "CUSTOMER_IN" && (form.supplierId || form.purchaseId)) {
-      errors.direction = "Customer payments cannot be linked to supplier purchases.";
+      errors.direction = t("Customer payments cannot be linked to supplier purchases.");
     }
     if (direction === "SUPPLIER_OUT" && !form.purchaseId) {
-      errors.purchaseId = "Choose the purchase this supplier payment is settling.";
+      errors.purchaseId = t("Choose the purchase this supplier payment is settling.");
     }
     if (direction === "SUPPLIER_OUT" && (form.customerId || form.invoiceId)) {
-      errors.direction = "Supplier payments cannot be linked to customer invoices.";
+      errors.direction = t("Supplier payments cannot be linked to customer invoices.");
     }
     if (form.invoiceId && invoiceMeta) {
       if (form.customerId && invoiceMeta.customerId && form.customerId !== invoiceMeta.customerId) {
-        errors.customerId = "The selected invoice controls the customer.";
+        errors.customerId = t("The selected invoice controls the customer.");
       }
       if (mode === "create") {
         const remainingBalance = Number(invoiceMeta.remainingBalance || 0);
         const amount = Number(form.amount || 0);
-        if (remainingBalance <= 0) errors.invoiceId = "This invoice is already fully paid.";
-        if (amount > remainingBalance) errors.amount = `Payment cannot exceed ${moneyLabel(remainingBalance)} remaining on this invoice.`;
+        if (remainingBalance <= 0) errors.invoiceId = t("This invoice is already fully paid.");
+        if (amount > remainingBalance) errors.amount = formatLegacyCopy(t, "Payment cannot exceed {0} remaining on this invoice.", moneyLabel(remainingBalance));
       }
     }
     if (form.purchaseId && purchaseMeta) {
       if (form.supplierId && purchaseMeta.supplierId && form.supplierId !== purchaseMeta.supplierId) {
-        errors.supplierId = "The selected purchase controls the supplier.";
+        errors.supplierId = t("The selected purchase controls the supplier.");
       }
       if (mode === "create") {
         const remainingBalance = Number(purchaseMeta.remainingBalance || 0);
         const amount = Number(form.amount || 0);
-        if (remainingBalance <= 0) errors.purchaseId = "This purchase is already fully paid.";
-        if (amount > remainingBalance) errors.amount = `Payment cannot exceed ${moneyLabel(remainingBalance)} remaining on this purchase.`;
+        if (remainingBalance <= 0) errors.purchaseId = t("This purchase is already fully paid.");
+        if (amount > remainingBalance) errors.amount = formatLegacyCopy(t, "Payment cannot exceed {0} remaining on this purchase.", moneyLabel(remainingBalance));
       }
     }
   }
-  if (submitShape === "invoice" && mode === "create" && !form.productId) errors.productId = "Choose a product for this invoice.";
+  if (submitShape === "invoice" && mode === "create" && !form.productId) errors.productId = t("Choose a product for this invoice.");
   if (endpoint.includes("/invoices") && mode === "edit") {
     const customerId = form.customerId || null;
     const total = Number(form.total || 0);
     const paidAmount = Math.min(Number(form.paidAmount || 0), total);
     const status = form.status === "DRAFT" ? "DRAFT" : paidAmount >= total ? "PAID" : paidAmount > 0 ? "PARTIAL" : "UNPAID";
     if (walkInInvoiceHasDue(customerId, total, paidAmount, status)) {
-      errors.paidAmount = WALK_IN_PAYMENT_REQUIRED_MESSAGE;
+      errors.paidAmount = t(WALK_IN_PAYMENT_REQUIRED_MESSAGE);
     }
   }
-  if (submitShape === "purchase" && mode === "create" && !form.productId) errors.productId = "Choose a product for this purchase.";
-  if (submitShape === "purchase" && mode === "create" && !form.supplierId) errors.supplierId = "Choose a supplier for this purchase.";
+  if (submitShape === "purchase" && mode === "create" && !form.productId) errors.productId = t("Choose a product for this purchase.");
+  if (submitShape === "purchase" && mode === "create" && !form.supplierId) errors.supplierId = t("Choose a supplier for this purchase.");
   return errors;
 }
 
@@ -247,13 +251,14 @@ function statusVariant(value: string): ComponentProps<typeof Badge>["variant"] {
   return "outline";
 }
 
-function cellContent(column: Column, row: any) {
+function cellContent(t: (s: string) => string, column: Column, row: any) {
   if (column.render) return column.render(row);
   const value = valueFor(row, column.key);
   if (!value) return "-";
   if (column.key.toLowerCase().includes("status")) {
-    return <Badge variant={statusVariant(String(value))}>{String(value).toLowerCase()}</Badge>;
+    return <Badge variant={statusVariant(String(value))}>{legacyEnumLabel(t, String(value))}</Badge>;
   }
+  if (["role", "method", "customerTypeDisplay", "channelDisplay"].includes(column.key)) return legacyEnumLabel(t, String(value));
   return String(value);
 }
 
@@ -381,6 +386,7 @@ function invoiceLineRows(invoice: any): InvoiceDetailLine[] {
 }
 
 function InvoiceDetailBreakdown({ invoice }: { invoice: any }) {
+  const { t } = useDisplayLanguage();
   const rows = invoiceLineRows(invoice);
   if (!rows.length) return null;
   const discountTotal = Number(invoice.discount || 0) + Number(invoice.loyaltyDiscount || 0);
@@ -389,21 +395,21 @@ function InvoiceDetailBreakdown({ invoice }: { invoice: any }) {
     <div className="invoice-detail-section">
       <div className="invoice-detail-header">
         <div>
-          <span>Purchased items</span>
-          <strong>{rows.length.toLocaleString()} {rows.length === 1 ? "product" : "products"}</strong>
+          <span>{t("Purchased items")}</span>
+          <strong>{rows.length.toLocaleString()} {rows.length === 1 ? t("product") : t("products")}</strong>
         </div>
-        {discountTotal > 0 || Number(invoice.tax || 0) > 0 ? <p>Invoice discount and tax are distributed across item lines.</p> : null}
+        {discountTotal > 0 || Number(invoice.tax || 0) > 0 ? <p>{t("Invoice discount and tax are distributed across item lines.")}</p> : null}
       </div>
       <div className="invoice-detail-table-wrap">
         <table className="invoice-detail-table">
           <thead>
             <tr>
-              <th>Product</th>
-              <th>Qty</th>
-              <th>Unit price</th>
-              <th>Discount</th>
+              <th>{t("Product")}</th>
+              <th>{t("Qty")}</th>
+              <th>{t("Unit price")}</th>
+              <th>{t("Discount")}</th>
               <th>Tax</th>
-              <th>Line total</th>
+              <th>{t("Line total")}</th>
             </tr>
           </thead>
           <tbody>
@@ -421,32 +427,33 @@ function InvoiceDetailBreakdown({ invoice }: { invoice: any }) {
         </table>
       </div>
       <div className="invoice-detail-totals">
-        <div><span>Subtotal</span><strong>{moneyLabel(invoice.subtotal)}</strong></div>
-        <div><span>Discount</span><strong>{discountTotal > 0 ? moneyLabel(discountTotal) : "-"}</strong></div>
+        <div><span>{t("Subtotal")}</span><strong>{moneyLabel(invoice.subtotal)}</strong></div>
+        <div><span>{t("Discount")}</span><strong>{discountTotal > 0 ? moneyLabel(discountTotal) : "-"}</strong></div>
         <div><span>Tax</span><strong>{Number(invoice.tax || 0) > 0 ? moneyLabel(invoice.tax) : "-"}</strong></div>
-        <div><span>Paid amount</span><strong>{moneyLabel(invoice.paidAmount)}</strong></div>
-        <div><span>Remaining balance</span><strong>{moneyLabel(invoice.dueAmount)}</strong></div>
-        <div><span>Grand total</span><strong>{moneyLabel(invoice.total)}</strong></div>
-        <div><span>Payment status</span><Badge variant={statusVariant(String(invoice.status || "UNPAID"))}>{String(invoice.status || "UNPAID").toLowerCase()}</Badge></div>
+        <div><span>{t("Paid amount")}</span><strong>{moneyLabel(invoice.paidAmount)}</strong></div>
+        <div><span>{t("Remaining balance")}</span><strong>{moneyLabel(invoice.dueAmount)}</strong></div>
+        <div><span>{t("Grand total")}</span><strong>{moneyLabel(invoice.total)}</strong></div>
+        <div><span>{t("Payment status")}</span><Badge variant={statusVariant(String(invoice.status || "UNPAID"))}>{legacyEnumLabel(t, String(invoice.status || "UNPAID"))}</Badge></div>
       </div>
     </div>
   );
 }
 
 function PaymentInvoiceContext({ meta }: { meta: Record<string, any> }) {
+  const { t } = useDisplayLanguage();
   return (
     <div className="payment-invoice-context">
       <div className="payment-invoice-context-heading">
-        <span>Invoice context</span>
-        <strong>{meta.invoiceNo || "Selected invoice"}</strong>
+        <span>{t("Invoice context")}</span>
+        <strong>{meta.invoiceNo || t("Selected invoice")}</strong>
       </div>
       <div className="payment-invoice-context-grid">
-        <div><span>Customer</span><strong>{meta.customerName || "Walk-in"}</strong></div>
-        <div><span>Invoice total</span><strong>{moneyLabel(meta.total)}</strong></div>
-        <div><span>Already paid</span><strong>{moneyLabel(meta.paidAmount)}</strong></div>
-        <div><span>Remaining balance</span><strong>{moneyLabel(meta.remainingBalance)}</strong></div>
-        <div><span>Status</span><Badge variant={statusVariant(String(meta.status || "UNPAID"))}>{String(meta.status || "UNPAID").toLowerCase()}</Badge></div>
-        <div className="payment-invoice-context-products"><span>Products</span><strong>{meta.itemsSummary || "No item summary available"}</strong></div>
+        <div><span>{t("Customer")}</span><strong>{meta.customerName || t("Walk-in")}</strong></div>
+        <div><span>{t("Invoice total")}</span><strong>{moneyLabel(meta.total)}</strong></div>
+        <div><span>{t("Already paid")}</span><strong>{moneyLabel(meta.paidAmount)}</strong></div>
+        <div><span>{t("Remaining balance")}</span><strong>{moneyLabel(meta.remainingBalance)}</strong></div>
+        <div><span>{t("Status")}</span><Badge variant={statusVariant(String(meta.status || "UNPAID"))}>{legacyEnumLabel(t, String(meta.status || "UNPAID"))}</Badge></div>
+        <div className="payment-invoice-context-products"><span>{t("Products")}</span><strong>{meta.itemsSummary || t("No item summary available")}</strong></div>
       </div>
     </div>
   );
@@ -477,6 +484,7 @@ export function CrudManager({
   filterConfig,
   displayMode = "table"
 }: Props) {
+  const { t } = useDisplayLanguage();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -515,6 +523,15 @@ export function CrudManager({
   const quickProduct = endpoint === "/api/products" && mode === "create";
   const basicProductKeys = new Set(["name", "salePrice", "costPrice", "stockQty", "unit"]);
   const visibleFormFields = quickProduct && !showOptional ? activeFields.filter(f => f.required || basicProductKeys.has(f.key)) : activeFields;
+  const customerForm = endpoint === "/api/customers";
+  const customerExtras = [
+    {title:t("Contact details","Raabtay ki tafseel"), icon:ContactRound, keys:["phone","whatsapp","email"]},
+    {title:t("Address","Pata"), icon:MapPin, keys:["address","area","city"]},
+    {title:t("Account and loyalty","Khaata aur inaam"), icon:WalletCards, keys:["customerType","loyaltyCardNo","loyaltyPoints","preferredPaymentMethod","creditLimit","balance","openingBalance","balanceAdjustment","balanceAdjustmentReason","balanceAdjustmentNote","status"]},
+    {title:t("Notes","Mazeed baat"), icon:NotebookPen, keys:["notes"]},
+  ];
+  // A new required field must never disappear in an optional group.
+  const customerExtraKeys = new Set(customerExtras.flatMap(group => group.keys));
   const detailList = useMemo(() => detailRow ? detailItems(detailRow, fields, columns) : [], [columns, detailRow, fields]);
   const hasActionColumn = canViewDetails || canUpdate || canDelete;
   const derivedStatusKey = useMemo(() => {
@@ -538,7 +555,7 @@ export function CrudManager({
     return candidates.find((key) => isDateLikeKey(key) && rows.some((row) => rowDateValue(row, key))) || null;
   }, [columns, rows]);
   const dateKey = filterConfig?.dateKey === undefined ? derivedDateKey : filterConfig.dateKey;
-  const dateLabel = filterConfig?.dateLabel || columns.find((column) => column.key === dateKey)?.label || (dateKey ? prettifyKey(dateKey) : "Date");
+  const dateLabel = filterConfig?.dateLabel || columns.find((column) => column.key === dateKey)?.label || (dateKey ? prettifyKey(dateKey) : t("Date"));
   const derivedFacetKey = useMemo(() => {
     const candidates = ["direction", "role", "categoryDisplay", "supplierDisplay", "customerDisplay", "type", "channel", "city", "area"];
     return candidates.find((key) => {
@@ -548,7 +565,7 @@ export function CrudManager({
     }) || null;
   }, [rows, statusKey]);
   const facetKey = filterConfig?.facetKey === undefined ? derivedFacetKey : filterConfig.facetKey;
-  const facetLabel = filterConfig?.facetLabel || columns.find((column) => column.key === facetKey)?.label || (facetKey ? prettifyKey(facetKey) : "Filter");
+  const facetLabel = filterConfig?.facetLabel || columns.find((column) => column.key === facetKey)?.label || (facetKey ? prettifyKey(facetKey) : t("Filter"));
   const facetOptions = useMemo(() => filterConfig?.facetOptions?.length ? filterConfig.facetOptions : distinctValues(rows, facetKey), [facetKey, filterConfig?.facetOptions, rows]);
   const detailCanUpdate = Boolean(
     detailRow &&
@@ -770,12 +787,12 @@ export function CrudManager({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (mode === "closed") return;
-    const validationErrors = validateForm(activeFields, form, mode, endpoint, submitShape);
+    const validationErrors = validateForm(t, activeFields, form, mode, endpoint, submitShape);
     if (Object.keys(validationErrors).length) {
       setShowOptional(true);
       setFieldErrors(validationErrors);
-      setMessage("Please fix the highlighted fields before saving.");
-      toast.warning("Please fix the highlighted fields before saving.");
+      setMessage(t("Please fix the highlighted fields before saving."));
+      toast.warning(t("Please fix the highlighted fields before saving."));
       const firstKey = Object.keys(validationErrors)[0];
       window.setTimeout(() => (document.getElementsByName(firstKey)[0] as HTMLElement | undefined)?.focus(), 0);
       return;
@@ -783,7 +800,7 @@ export function CrudManager({
     
     if (form.salePrice !== undefined && form.costPrice !== undefined) {
       if (Number(form.salePrice) < Number(form.costPrice)) {
-        toast.warning("Warning: Sale price is set lower than cost price.");
+        toast.warning(t("Warning: Sale price is set lower than cost price."));
       }
     }
     
@@ -826,13 +843,13 @@ export function CrudManager({
         const nextFieldErrors = issueMap(data.issues);
         if (Object.keys(nextFieldErrors).length) setFieldErrors(nextFieldErrors);
         const firstIssue = Object.values(nextFieldErrors).find(Boolean);
-        throw new Error(firstIssue || data.error || "Request failed.");
+        throw new Error(t(firstIssue || data.error || "Request failed."));
       }
-      toast.success(`${entityLabel(title, createLabel)} ${mode === "edit" ? "updated" : "created"} successfully.`);
+      toast.success(t(mode === "edit" ? "Record updated." : "Record saved."));
       finishDialogClose({ clearMessage: true });
       router.refresh();
     } catch (error: any) {
-      const errorMessage = error?.message || "Something went wrong.";
+      const errorMessage = error?.message || t("Something went wrong.");
       setMessage(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -856,12 +873,12 @@ export function CrudManager({
     try {
       const response = await fetch(`${endpoint}/${row.id}`, { method: "DELETE", cache: "no-store" });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Request failed.");
-      toast.success(`${rowLabel(row)} ${deleteVerb.toLowerCase()} successfully.`);
+      if (!response.ok) throw new Error(data.error || t("Request failed."));
+      toast.success(t("Record updated."));
       finishDialogClose({ clearMessage: true });
       router.refresh();
     } catch (error: any) {
-      const errorMessage = error?.message || "Delete failed.";
+      const errorMessage = error?.message || t("Delete failed.");
       setMessage(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -881,158 +898,8 @@ export function CrudManager({
     }
   }
 
-  return (
-    <Card className="crud-card overflow-hidden">
-      <CardHeader className="crud-header">
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-          <div className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">{totalRecords.toLocaleString()} records</Badge>
-              {canCreate || canUpdate || canDelete ? <Badge variant="success">Role enabled</Badge> : <Badge variant="outline">Read only</Badge>}
-            </div>
-            <CardTitle className="text-xl tracking-normal">{title}</CardTitle>
-            {description ? <CardDescription className="max-w-3xl">{description}</CardDescription> : null}
-          </div>
-          <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
-            {canCreate ? (
-              createAction ?? (
-                <Button onClick={(event) => openCreate(event)} className="shrink-0">
-                  <Plus className="size-4" />
-                  {createLabel}
-                </Button>
-              )
-            ) : canUpdate || canDelete ? (
-              <Badge variant="secondary" className="min-h-10 px-4">Existing records only</Badge>
-            ) : (
-              <Badge variant="outline" className="min-h-10 px-4">
-                <ShieldAlert className="size-3.5" /> Read-only for your role
-              </Badge>
-            )}
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        {!singleCardMode ? (
-        <div className="crud-table-toolbar">
-          <div className="crud-search-box">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={query} onChange={(event) => setQuery(event.target.value)} className="h-10 pl-10" placeholder={`Search by name, number, status or ${title.toLowerCase()}...`} />
-          </div>
-          <div className="crud-filter-row" aria-label={`${title} filters`}>
-            {statusOptions.length > 1 ? (
-              <label className="crud-filter-control">
-                <span>Status</span>
-                <select
-                  className="form-select"
-                  value={statusFilter}
-                  onChange={(event) => {
-                    setStatusFilter(event.target.value);
-                    if (serverPaged) updateServerParams({ status: event.target.value, page: "1" });
-                  }}
-                >
-                  <option value="all">All statuses</option>
-                  {statusOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                </select>
-              </label>
-            ) : null}
-            {facetKey && facetOptions.length > 1 ? (
-              <label className="crud-filter-control">
-                <span>{facetLabel}</span>
-                <select
-                  className="form-select"
-                  value={facetFilter}
-                  onChange={(event) => {
-                    setFacetFilter(event.target.value);
-                    if (serverPaged) updateServerParams({ facet: event.target.value, page: "1" });
-                  }}
-                >
-                  <option value="all">All {facetLabel.toLowerCase()}</option>
-                  {facetOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                </select>
-              </label>
-            ) : null}
-            {dateKey ? (
-              <>
-                <label className="crud-filter-control">
-                  <span>{dateLabel} from</span>
-                  <Input
-                    type="date"
-                    value={dateFrom}
-                    onChange={(event) => {
-                      setDateFrom(event.target.value);
-                      if (serverPaged) updateServerParams({ dateFrom: event.target.value, page: "1" });
-                    }}
-                  />
-                </label>
-                <label className="crud-filter-control">
-                  <span>{dateLabel} to</span>
-                  <Input
-                    type="date"
-                    value={dateTo}
-                    onChange={(event) => {
-                      setDateTo(event.target.value);
-                      if (serverPaged) updateServerParams({ dateTo: event.target.value, page: "1" });
-                    }}
-                  />
-                </label>
-              </>
-            ) : null}
-            <label className="crud-filter-control crud-limit-control">
-              <span>Rows</span>
-              <select
-                className="form-select"
-                value={String(currentPageSize)}
-                onChange={(event) => {
-                  const nextSize = Number(event.target.value);
-                  setPageSize(nextSize);
-                  if (serverPaged) updateServerParams({ pageSize: nextSize, page: "1" });
-                }}
-              >
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-                {!serverPaged ? <option value="0">All</option> : null}
-              </select>
-            </label>
-            {hasActiveFilters ? (
-              <Button type="button" variant="outline" size="sm" onClick={resetFilters} className="crud-reset-filter">
-                <Filter className="size-3.5" />
-                Reset
-              </Button>
-            ) : null}
-          </div>
-        </div>
-        ) : null}
-        {message && !dialogOpen ? <div className="status-message mx-4 mt-4 border-destructive/20 bg-destructive/10 text-destructive sm:mx-5">{message}</div> : null}
-      {dialogOpen ? (
-        <ModalPortal>
-          <div className="crud-modal-layer" data-state={modalClosing ? "closing" : "open"} role="presentation">
-            <button type="button" className="crud-modal-backdrop" data-state={modalClosing ? "closing" : "open"} aria-label="Close dialog" onClick={closeDialog} />
-            <div
-              className={cn("crud-modal motion-modal", mode === "closed" && detailRow && "crud-modal-details", showInvoiceBreakdown && "crud-modal-invoice-details", deleteRow && "crud-modal-confirm")}
-              data-state={modalClosing ? "closing" : "open"}
-              style={modalMotionStyle(modalOrigin)}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="crud-modal-title"
-            >
-              {mode !== "closed" ? (
-                <form onSubmit={submit} noValidate>
-                  <div className="crud-modal-heading">
-                    <div className="min-w-0">
-                      <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{mode === "edit" ? `Update ${rowLabel(activeRow)}` : createLabel}</p>
-                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{quickProduct ? "Start with the item, prices and quantity." : "Fill in the required fields."}</p>
-                    </div>
-                    <Button type="button" variant="outline" size="icon" onClick={closeDialog} title="Close form">
-                      <X className="size-4" />
-                    </Button>
-                  </div>
-                  {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
-                  <div className="crud-modal-body">
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {visibleFormFields.map((field) => {
-                        const error = fieldErrors[field.key];
+  const renderFormField = (field: Field) => {
+                        const error = fieldErrors[field.key] ? t(fieldErrors[field.key]) : undefined;
                         const min = field.min ?? (isNonNegativeNumberField(field) ? 0 : undefined);
                         const fieldLockedByInvoice = endpoint.includes("/payments") && field.key === "customerId" && Boolean(form.invoiceId);
                         
@@ -1078,7 +945,7 @@ export function CrudManager({
                                 className="form-select"
                                 disabled={fieldLockedByInvoice || field.readOnly}
                               >
-                                <option value="">{endpoint.includes("/invoices") && field.key === "customerId" ? "Walk-in customer (paid on spot)" : `Select ${field.label}`}</option>
+                                <option value="">{endpoint.includes("/invoices") && field.key === "customerId" ? t("Walk-in customer (paid on spot)") : formatLegacyCopy(t, "Select {0}", field.label)}</option>
                                 {field.options?.map((option) => (
                                   <option key={option.value} value={option.value}>
                                     {option.label}
@@ -1114,21 +981,183 @@ export function CrudManager({
                               />
                             )}
                             {error ? <span id={`${field.key}-error`} className="crud-field-error">{error}</span> : null}
-                            {fieldLockedByInvoice ? <span className="text-xs leading-5 text-muted-foreground">Invoice-linked payments use the invoice customer automatically.</span> : null}
+                            {fieldLockedByInvoice ? <span className="text-xs leading-5 text-muted-foreground">{t("Invoice-linked payments use the invoice customer automatically.")}</span> : null}
                           </label>
                         );
-                      })}
+                      };
+  return (
+    <Card className="crud-card overflow-hidden">
+      <CardHeader className="crud-header">
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+          <div className="min-w-0">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">{totalRecords.toLocaleString()} {t("records")}</Badge>
+              {canCreate || canUpdate || canDelete ? <Badge variant="success">{t("Role enabled")}</Badge> : <Badge variant="outline">{t("Read only")}</Badge>}
+            </div>
+            <CardTitle className="text-xl tracking-normal">{title}</CardTitle>
+            {description ? <CardDescription className="max-w-3xl">{description}</CardDescription> : null}
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
+            {canCreate ? (
+              createAction ?? (
+                <Button onClick={(event) => openCreate(event)} className="shrink-0">
+                  <Plus className="size-4" />
+                  {t(createLabel)}
+                </Button>
+              )
+            ) : canUpdate || canDelete ? (
+              <Badge variant="secondary" className="min-h-10 px-4">{t("Existing records only")}</Badge>
+            ) : (
+              <Badge variant="outline" className="min-h-10 px-4">
+                <ShieldAlert className="size-3.5" /> {t("Read-only for your role")}</Badge>
+            )}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        {!singleCardMode ? (
+        <div className="crud-table-toolbar">
+          <div className="crud-search-box">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={query} onChange={(event) => setQuery(event.target.value)} className="h-10 pl-10" placeholder={formatLegacyCopy(t, "Search by name, number, status or {0}...", title.toLowerCase())} />
+          </div>
+          <div className="crud-filter-row" aria-label={formatLegacyCopy(t, "{0} filters", title)}>
+            {statusOptions.length > 1 ? (
+              <label className="crud-filter-control">
+                <span>{t("Status")}</span>
+                <select
+                  className="form-select"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value);
+                    if (serverPaged) updateServerParams({ status: event.target.value, page: "1" });
+                  }}
+                >
+                  <option value="all">{t("All statuses")}</option>
+                  {statusOptions.map((option) => <option key={option} value={option}>{legacyEnumLabel(t, option)}</option>)}
+                </select>
+              </label>
+            ) : null}
+            {facetKey && facetOptions.length > 1 ? (
+              <label className="crud-filter-control">
+                <span>{facetLabel}</span>
+                <select
+                  className="form-select"
+                  value={facetFilter}
+                  onChange={(event) => {
+                    setFacetFilter(event.target.value);
+                    if (serverPaged) updateServerParams({ facet: event.target.value, page: "1" });
+                  }}
+                >
+                  <option value="all">{t("All")} {facetLabel.toLowerCase()}</option>
+                  {facetOptions.map((option) => <option key={option} value={option}>{["role","method","customerTypeDisplay","channelDisplay"].includes(facetKey) ? legacyEnumLabel(t, option) : option}</option>)}
+                </select>
+              </label>
+            ) : null}
+            {dateKey ? (
+              <>
+                <label className="crud-filter-control">
+                  <span>{dateLabel} {t("from")}</span>
+                  <Input
+                    type="date"
+                    value={dateFrom}
+                    onChange={(event) => {
+                      setDateFrom(event.target.value);
+                      if (serverPaged) updateServerParams({ dateFrom: event.target.value, page: "1" });
+                    }}
+                  />
+                </label>
+                <label className="crud-filter-control">
+                  <span>{dateLabel} {t("to")}</span>
+                  <Input
+                    type="date"
+                    value={dateTo}
+                    onChange={(event) => {
+                      setDateTo(event.target.value);
+                      if (serverPaged) updateServerParams({ dateTo: event.target.value, page: "1" });
+                    }}
+                  />
+                </label>
+              </>
+            ) : null}
+            <label className="crud-filter-control crud-limit-control">
+              <span>{t("Rows")}</span>
+              <select
+                className="form-select"
+                value={String(currentPageSize)}
+                onChange={(event) => {
+                  const nextSize = Number(event.target.value);
+                  setPageSize(nextSize);
+                  if (serverPaged) updateServerParams({ pageSize: nextSize, page: "1" });
+                }}
+              >
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                {!serverPaged ? <option value="0">{t("All")}</option> : null}
+              </select>
+            </label>
+            {hasActiveFilters ? (
+              <Button type="button" variant="outline" size="sm" onClick={resetFilters} className="crud-reset-filter">
+                <Filter className="size-3.5" />{t("Reset")}</Button>
+            ) : null}
+          </div>
+        </div>
+        ) : null}
+        {message && !dialogOpen ? <div className="status-message mx-4 mt-4 border-destructive/20 bg-destructive/10 text-destructive sm:mx-5">{message}</div> : null}
+      {dialogOpen ? (
+        <ModalPortal>
+          <div className="crud-modal-layer" data-state={modalClosing ? "closing" : "open"} role="presentation">
+            <button type="button" className="crud-modal-backdrop" data-state={modalClosing ? "closing" : "open"} aria-label={t("Close dialog")} onClick={closeDialog} />
+            <div
+              className={cn("crud-modal motion-modal", mode === "closed" && detailRow && "crud-modal-details", showInvoiceBreakdown && "crud-modal-invoice-details", deleteRow && "crud-modal-confirm")}
+              data-state={modalClosing ? "closing" : "open"}
+              style={modalMotionStyle(modalOrigin)}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="crud-modal-title"
+            >
+              {mode !== "closed" ? (
+                <form onSubmit={submit} noValidate>
+                  <div className="crud-modal-heading">
+                    <div className="min-w-0">
+                      <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{mode === "edit" ? formatLegacyCopy(t, "Update {0}", rowLabel(activeRow)) : t(createLabel)}</p>
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{customerForm ? t("Only a name is required.","Sirf naam zaroori hai.") : quickProduct ? t("Start with the item, prices and quantity.") : t("Fill in the required fields.")}</p>
                     </div>
-                    {quickProduct ? <button type="button" className="mt-4 min-h-11 text-sm font-semibold text-primary underline underline-offset-4" aria-expanded={showOptional} onClick={() => setShowOptional(value => !value)}>{showOptional ? "Hide extra fields" : "Barcode, supplier and more"}</button> : null}
+                    <Button type="button" variant="outline" size="icon" onClick={closeDialog} title={t("Close form")}>
+                      <X className="size-4" />
+                    </Button>
+                  </div>
+                  {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
+                  <div className="crud-modal-body">
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {(customerForm ? activeFields.filter(f => f.required || !customerExtraKeys.has(f.key)) : visibleFormFields).map(renderFormField)}
+                    </div>
+                    {customerForm && <div className="mt-4 grid gap-2">
+                      {customerExtras.map(group => {
+                        const optional = activeFields.filter(f => !f.required && group.keys.includes(f.key));
+                        if (!optional.length) return null;
+                        const hasSaved = mode === "edit" && optional.some(f => {
+                          const v = activeRow?.[f.key];
+                          if (isBlank(v) || (f.type === "number" && Number(v) === 0)) return false;
+                          if (f.key === "status" && v === "ACTIVE" || f.key === "customerType" && v === "WALK_IN_LOYALTY") return false;
+                          return true;
+                        });
+                        return <FormDisclosure key={group.keys[0]} title={group.title} icon={group.icon}
+                          defaultOpen={hasSaved} revealError={optional.some(f => Boolean(fieldErrors[f.key]))}>
+                          {optional.map(renderFormField)}
+                        </FormDisclosure>;
+                      })}
+                    </div>}
+                    {quickProduct ? <button type="button" className="mt-4 min-h-11 text-sm font-semibold text-primary underline underline-offset-4" aria-expanded={showOptional} onClick={() => setShowOptional(value => !value)}>{showOptional ? t("Hide extra fields") : t("Barcode, supplier and more")}</button> : null}
                     {selectedPaymentInvoice ? <PaymentInvoiceContext meta={selectedPaymentInvoice} /> : null}
                   </div>
                   <div className="crud-modal-footer">
                     <Button disabled={loading} className="w-full sm:w-auto">
-                      {loading ? "Saving..." : mode === "edit" ? "Save changes" : "Create"}
+                      {loading ? t("Saving...") : mode === "edit" ? t("Save changes") : t("Create")}
                     </Button>
-                    <Button type="button" variant="outline" onClick={closeDialog} className="w-full sm:w-auto">
-                      Cancel
-                    </Button>
+                    <Button type="button" variant="outline" onClick={closeDialog} className="w-full sm:w-auto">{t("Cancel")}</Button>
                   </div>
                 </form>
               ) : null}
@@ -1141,21 +1170,19 @@ export function CrudManager({
                         <Info className="size-4" />
                       </span>
                       <div className="min-w-0">
-                        <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">Details for {rowLabel(detailRow)}</p>
-                        <p className="mt-1 text-sm leading-6 text-muted-foreground">Review the full record without entering edit mode.</p>
+                        <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{t("Details for")} {rowLabel(detailRow)}</p>
+                        <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("Review the full record without entering edit mode.")}</p>
                       </div>
                     </div>
                     <div className="ml-auto flex shrink-0 gap-2">
                       {endpoint === "/api/invoices" || endpoint === "/api/products" ? (
-                        <PrintLink kind={endpoint === "/api/invoices" ? "invoice" : "label"} id={detailRow.id} label={endpoint === "/api/invoices" ? "Print invoice" : "Print label"} />
+                        <PrintLink kind={endpoint === "/api/invoices" ? "invoice" : "label"} id={detailRow.id} label={endpoint === "/api/invoices" ? t("Print invoice") : t("Print label")} />
                       ) : null}
                       {detailCanUpdate ? (
                         <Button type="button" size="sm" variant="outline" onClick={(event) => openEdit(detailRow, event)} disabled={loading}>
-                          <Edit3 className="size-3.5" />
-                          Edit
-                        </Button>
+                          <Edit3 className="size-3.5" />{t("Edit")}</Button>
                       ) : null}
-                      <Button type="button" size="icon" variant="outline" onClick={closeDialog} title="Close details">
+                      <Button type="button" size="icon" variant="outline" onClick={closeDialog} title={t("Close details")}>
                         <X className="size-4" />
                       </Button>
                     </div>
@@ -1164,8 +1191,8 @@ export function CrudManager({
                     <div className="crud-detail-grid">
                       {detailList.map((item) => (
                         <div key={item.key} className="crud-detail-item">
-                          <span>{item.label}</span>
-                          <strong>{item.value}</strong>
+                          <span>{t(item.label)}</span>
+                          <strong>{["status", "role", "method", "channelDisplay", "customerTypeDisplay"].includes(item.key) ? legacyEnumLabel(t, item.value) : item.value}</strong>
                         </div>
                       ))}
                     </div>
@@ -1183,19 +1210,19 @@ export function CrudManager({
                       </span>
                       <div className="min-w-0">
                         <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{deleteVerb} {rowLabel(deleteRow)}?</p>
-                        <p className="mt-1 text-sm leading-6 text-muted-foreground">This action is protected and will update the record according to your role permissions.</p>
+                        <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("This action is protected and will update the record according to your role permissions.")}</p>
                       </div>
                     </div>
-                    <Button type="button" size="icon" variant="outline" onClick={closeDialog} title="Close confirmation" disabled={loading}>
+                    <Button type="button" size="icon" variant="outline" onClick={closeDialog} title={t("Close confirmation")} disabled={loading}>
                       <X className="size-4" />
                     </Button>
                   </div>
                   {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
                   <div className="crud-modal-body">
                     <div className="crud-delete-panel">
-                      <p className="text-sm leading-6 text-muted-foreground">Confirm that you want to {deleteVerb.toLowerCase()} this record. You can cancel and return exactly where you started.</p>
+                      <p className="text-sm leading-6 text-muted-foreground">{formatLegacyCopy(t, "Confirm this action: {0}. You can still go back.", t(deleteVerb))}</p>
                       <div className="mt-4 rounded-2xl border border-border/70 bg-muted/20 p-4">
-                        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Selected record</span>
+                        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{t("Selected record")}</span>
                         <strong className="mt-1 block truncate text-base">{rowLabel(deleteRow)}</strong>
                       </div>
                     </div>
@@ -1204,9 +1231,7 @@ export function CrudManager({
                     <Button type="button" variant="destructive" onClick={() => confirmDelete(deleteRow)} disabled={loading}>
                       {loading ? `${deleteVerb}...` : deleteVerb}
                     </Button>
-                    <Button type="button" variant="outline" onClick={closeDialog} disabled={loading}>
-                      Cancel
-                    </Button>
+                    <Button type="button" variant="outline" onClick={closeDialog} disabled={loading}>{t("Cancel")}</Button>
                   </div>
                 </section>
               ) : null}
@@ -1233,14 +1258,14 @@ export function CrudManager({
                         </span>
                         <div className="min-w-0">
                           <p>{rowLabel(row)}</p>
-                          <span>Primary workspace shop profile</span>
+                          <span>{t("Primary workspace shop profile")}</span>
                         </div>
                       </div>
                       <div className="crud-single-record-grid">
                         {columns.map((column) => (
                           <div key={column.key} className="crud-single-record-field">
                             <span>{column.label}</span>
-                            <strong>{cellContent(column, row)}</strong>
+                            <strong>{cellContent(t, column, row)}</strong>
                           </div>
                         ))}
                       </div>
@@ -1248,30 +1273,26 @@ export function CrudManager({
                     <div className="crud-single-record-actions">
                       {canViewDetails ? (
                         <Button size="sm" variant="secondary" onClick={(event) => openDetails(row, event)} disabled={loading}>
-                          <Eye className="size-3.5" />
-                          Details
-                        </Button>
+                          <Eye className="size-3.5" />{t("Details")}</Button>
                       ) : null}
                       {rowCanUpdate ? (
                         <Button size="sm" variant="outline" onClick={(event) => openEdit(row, event)} disabled={loading}>
-                          <Edit3 className="size-3.5" />
-                          Edit
-                        </Button>
+                          <Edit3 className="size-3.5" />{t("Edit")}</Button>
                       ) : null}
                       {rowCanDelete ? (
                         <Button size="sm" variant="destructive" onClick={(event) => requestDelete(row, event)} disabled={loading}>
                           <Trash2 className="size-3.5" />
-                          {deleteLabel}
+                          {t(deleteLabel)}
                         </Button>
                       ) : null}
-                      {!canViewDetails && !rowCanUpdate && !rowCanDelete ? <Badge variant="outline">Protected</Badge> : null}
+                      {!canViewDetails && !rowCanUpdate && !rowCanDelete ? <Badge variant="outline">{t("Protected")}</Badge> : null}
                     </div>
                   </div>
                 );
               })()
             ) : (
               <div className="crud-single-record-card">
-                <div className="empty-state">{emptyState}</div>
+                <div className="empty-state">{t(emptyState)}</div>
               </div>
             )}
           </div>
@@ -1279,7 +1300,7 @@ export function CrudManager({
           <>
         <div className={cn("crud-table-scroll relative overflow-x-auto", isPending && "is-loading")}>
           {isPending ? (
-            <div className="crud-table-pending" aria-live="polite" aria-label="Loading records">
+            <div className="crud-table-pending" aria-live="polite" aria-label={t("Loading records")}>
               <span />
               <span />
               <span />
@@ -1293,7 +1314,7 @@ export function CrudManager({
                     {column.label}
                   </th>
                 ))}
-                {hasActionColumn ? <th className="px-5 py-4 text-right">Actions</th> : null}
+                {hasActionColumn ? <th className="px-5 py-4 text-right">{t("Actions")}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -1308,31 +1329,27 @@ export function CrudManager({
                     <tr key={row.id} className="border-t border-border/60 align-top">
                       {columns.map((column) => (
                         <td key={column.key} data-label={column.label} className={cn("px-5 py-4", isNumericColumn(column.key) && "text-right tabular-nums", column.className)}>
-                          {cellContent(column, row)}
+                          {cellContent(t, column, row)}
                         </td>
                       ))}
                       {hasActionColumn ? (
-                        <td data-label="Actions" className="px-5 py-4">
+                        <td data-label={t("Actions")} className="px-5 py-4">
                           <div className="flex flex-wrap justify-end gap-2">
                             {canViewDetails ? (
                               <Button size="sm" variant="secondary" onClick={(event) => openDetails(row, event)} disabled={loading}>
-                                <Eye className="size-3.5" />
-                                Details
-                              </Button>
+                                <Eye className="size-3.5" />{t("Details")}</Button>
                             ) : null}
                             {rowCanUpdate ? (
                               <Button size="sm" variant="outline" onClick={(event) => openEdit(row, event)} disabled={loading}>
-                                <Edit3 className="size-3.5" />
-                                Edit
-                              </Button>
+                                <Edit3 className="size-3.5" />{t("Edit")}</Button>
                             ) : null}
                             {rowCanDelete ? (
                               <Button size="sm" variant="destructive" onClick={(event) => requestDelete(row, event)} disabled={loading}>
                                 <Trash2 className="size-3.5" />
-                                {deleteLabel}
+                                {t(deleteLabel)}
                               </Button>
                             ) : null}
-                            {!canViewDetails && !rowCanUpdate && !rowCanDelete ? <Badge variant="outline">Protected</Badge> : null}
+                            {!canViewDetails && !rowCanUpdate && !rowCanDelete ? <Badge variant="outline">{t("Protected")}</Badge> : null}
                           </div>
                         </td>
                       ) : null}
@@ -1342,7 +1359,7 @@ export function CrudManager({
               ) : (
                 <tr>
                   <td colSpan={columns.length + (hasActionColumn ? 1 : 0)} className="px-4 py-12">
-                    <div className="empty-state">{hasActiveFilters ? "No records match the current filters." : emptyState}</div>
+                    <div className="empty-state">{hasActiveFilters ? t("No records match the current filters.") : t(emptyState)}</div>
                   </td>
                 </tr>
               )}
@@ -1350,9 +1367,8 @@ export function CrudManager({
           </table>
         </div>
         <div className="crud-table-footer">
-          <p>
-            Showing <strong>{visibleStart.toLocaleString()}-{visibleEnd.toLocaleString()}</strong> of <strong>{totalRecords.toLocaleString()}</strong>
-            {!serverPaged && filteredRows.length !== rows.length ? <span> filtered from {rows.length.toLocaleString()}</span> : null}
+          <p>{t("Showing")} <strong>{visibleStart.toLocaleString()}-{visibleEnd.toLocaleString()}</strong> {t("of")} <strong>{totalRecords.toLocaleString()}</strong>
+            {!serverPaged && filteredRows.length !== rows.length ? <span> {t("filtered from")} {rows.length.toLocaleString()}</span> : null}
           </p>
           <div className="crud-pagination">
             <Button
@@ -1365,10 +1381,8 @@ export function CrudManager({
               }}
               disabled={safePage <= 1 || currentPageSize === 0 || isPending}
             >
-              <ChevronLeft className="size-3.5" />
-              Previous
-            </Button>
-            <span>Page {safePage.toLocaleString()} of {totalPages.toLocaleString()}</span>
+              <ChevronLeft className="size-3.5" />{t("Previous")}</Button>
+            <span>{t("Page")} {safePage.toLocaleString()} {t("of")} {totalPages.toLocaleString()}</span>
             <Button
               type="button"
               variant="outline"
@@ -1378,9 +1392,7 @@ export function CrudManager({
                 else setPage((current) => Math.min(totalPages, current + 1));
               }}
               disabled={safePage >= totalPages || currentPageSize === 0 || isPending}
-            >
-              Next
-              <ChevronRight className="size-3.5" />
+            >{t("Next")}<ChevronRight className="size-3.5" />
             </Button>
           </div>
         </div>

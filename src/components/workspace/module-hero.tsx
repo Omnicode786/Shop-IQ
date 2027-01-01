@@ -1,3 +1,4 @@
+import { Copy } from "@/components/workspace/display-language";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -59,9 +60,9 @@ export function ModuleHero({
             </div>
           </div>
           <div className="hero-value-panel">
-            <p className="text-xs uppercase tracking-[0.14em] text-white/54">Workspace</p>
+            <p className="text-xs uppercase tracking-[0.14em] text-white/54"><Copy text={"Workspace"}/></p>
             <p className="mt-1.5 text-xl font-semibold text-white">ShopIQ</p>
-            <p className="mt-1 text-xs text-white/58">Role-aware operations</p>
+            <p className="mt-1 text-xs text-white/58"><Copy text={"Role-aware operations"}/></p>
           </div>
         </div>
         {visibleStats.length ? (
@@ -102,7 +103,7 @@ export function ModuleInsightPanel({
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Module signals</p>
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.13em] text-muted-foreground"><Copy text={"Module signals"}/></p>
             <h3 className="mt-1.5 text-lg font-semibold tracking-normal">{title}</h3>
             <p className="mt-1.5 text-sm leading-5 text-muted-foreground">{description}</p>
           </div>

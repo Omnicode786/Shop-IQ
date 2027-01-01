@@ -1,4 +1,6 @@
 "use client";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
+import { formatLegacyCopy } from "@/lib/i18n/legacy-format";
 
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -28,6 +30,7 @@ type PurchaseOption = {
 const MODAL_EXIT_MS = 380;
 
 export function SupplierPaymentFlow({ suppliers, purchases, canCreate }: { suppliers: SupplierOption[]; purchases: PurchaseOption[]; canCreate: boolean }) {
+  const { t } = useDisplayLanguage();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -137,16 +140,16 @@ export function SupplierPaymentFlow({ suppliers, purchases, canCreate }: { suppl
     event.preventDefault();
     if (!canCreate) return;
     if (!form.purchaseId || !selectedPurchase) {
-      stopWithMessage("Choose the purchase this supplier payment is settling.");
+      stopWithMessage(t("Choose the purchase this supplier payment is settling."));
       return;
     }
     const amount = Number(form.paidAmount);
     if (isNaN(amount) || amount <= 0) {
-      stopWithMessage("Enter a valid payment amount greater than zero.");
+      stopWithMessage(t("Enter a valid payment amount greater than zero."));
       return;
     }
     if (amount > selectedPurchase.dueAmount) {
-      stopWithMessage(`Payment cannot exceed the remaining payable of PKR ${selectedPurchase.dueAmount.toLocaleString()}.`);
+      stopWithMessage(formatLegacyCopy(t, "Payment cannot exceed the remaining payable of PKR {0}.", selectedPurchase.dueAmount.toLocaleString()));
       return;
     }
 
@@ -167,13 +170,13 @@ export function SupplierPaymentFlow({ suppliers, purchases, canCreate }: { suppl
         cache: "no-store"
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Unable to record payment.");
+      if (!response.ok) throw new Error(data.error || t("Unable to record payment."));
 
-      toast.success("Supplier payment recorded successfully.");
+      toast.success(t("Supplier payment recorded successfully."));
       close({ force: true, resetAfter: true });
       router.refresh();
     } catch (error: any) {
-      const errorMessage = error?.message || "Payment recording failed.";
+      const errorMessage = error?.message || t("Payment recording failed.");
       setMessage(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -186,21 +189,19 @@ export function SupplierPaymentFlow({ suppliers, purchases, canCreate }: { suppl
   return (
     <>
       <Button type="button" variant="outline" onClick={openFlow} className="w-full sm:w-auto">
-        <CreditCard className="size-4" />
-        Record payout
-      </Button>
+        <CreditCard className="size-4" />{t("Record payout")}</Button>
       {open ? (
         <ModalPortal>
         <div className="crud-modal-layer" data-state={closing ? "closing" : "open"} role="presentation">
-          <button type="button" className="crud-modal-backdrop" data-state={closing ? "closing" : "open"} aria-label="Close payment flow" onClick={() => close()} />
+          <button type="button" className="crud-modal-backdrop" data-state={closing ? "closing" : "open"} aria-label={t("Close payment flow")} onClick={() => close()} />
           <div className="crud-modal motion-modal billing-flow-modal" data-state={closing ? "closing" : "open"} style={modalMotionStyle(modalOrigin)} role="dialog" aria-modal="true" aria-labelledby="supplier-payment-title">
             <form onSubmit={submit} noValidate>
               <div className="crud-modal-heading">
                 <div className="min-w-0">
-                  <p id="supplier-payment-title" className="text-lg font-semibold tracking-normal">Record supplier payment</p>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">Record a supplier payout against a specific unpaid purchase.</p>
+                  <p id="supplier-payment-title" className="text-lg font-semibold tracking-normal">{t("Record supplier payment")}</p>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("Record a supplier payout against a specific unpaid purchase.")}</p>
                 </div>
-                <Button type="button" variant="outline" size="icon" onClick={() => close()} title="Close payment flow">
+                <Button type="button" variant="outline" size="icon" onClick={() => close()} title={t("Close payment flow")}>
                   <X className="size-4" />
                 </Button>
               </div>
@@ -210,55 +211,55 @@ export function SupplierPaymentFlow({ suppliers, purchases, canCreate }: { suppl
                   <section className="billing-flow-section">
                     <div className="billing-flow-section-title">
                       <WalletCards className="size-4" />
-                      <span>Payment details</span>
+                      <span>{t("Payment details")}</span>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="crud-field sm:col-span-2">
                         <span className="crud-field-label">Supplier</span>
                         <select className="form-select" value={form.supplierId} onChange={(event) => update("supplierId", event.target.value)}>
-                          <option value="">All suppliers with dues</option>
+                          <option value="">{t("All suppliers with dues")}</option>
                           {suppliers.map((supplier) => (
                             <option key={supplier.id} value={supplier.id}>{supplier.name}{supplier.phone ? ` - ${supplier.phone}` : ""}</option>
                           ))}
                         </select>
                       </label>
                       <label className="crud-field sm:col-span-2">
-                        <span className="crud-field-label">Purchase <i aria-hidden="true">*</i></span>
+                        <span className="crud-field-label">{t("Purchase")} <i aria-hidden="true">*</i></span>
                         <select className="form-select" value={form.purchaseId} onChange={(event) => update("purchaseId", event.target.value)}>
-                          <option value="">Select unpaid purchase</option>
+                          <option value="">{t("Select unpaid purchase")}</option>
                           {filteredPurchases.map((purchase) => (
                             <option key={purchase.id} value={purchase.id}>
-                              {purchase.purchaseNo} - {purchase.supplierName} - due PKR {purchase.dueAmount.toLocaleString()}
+                              {purchase.purchaseNo} - {purchase.supplierName} {t("- due PKR")} {purchase.dueAmount.toLocaleString()}
                             </option>
                           ))}
                         </select>
                       </label>
                       <label className="crud-field">
-                        <span className="crud-field-label">Method</span>
+                        <span className="crud-field-label">{t("Method")}</span>
                         <select className="form-select" value={form.method} onChange={(event) => update("method", event.target.value)}>
-                          <option value="CASH">Cash</option>
+                          <option value="CASH">{t("Cash")}</option>
                           <option value="BANK_TRANSFER">Bank transfer</option>
                           <option value="CHEQUE">Cheque</option>
                           <option value="JAZZCASH">JazzCash</option>
                           <option value="EASYPAISA">EasyPaisa</option>
-                          <option value="OTHER">Other</option>
+                          <option value="OTHER">{t("Other")}</option>
                         </select>
                       </label>
                       <label className="crud-field sm:col-span-2">
-                        <span className="crud-field-label">Paid amount</span>
+                        <span className="crud-field-label">{t("Paid amount")}</span>
                         <Input type="number" min={0} max={selectedPurchase?.dueAmount || undefined} value={form.paidAmount} onChange={(event) => update("paidAmount", event.target.value)} />
                       </label>
                       <label className="crud-field sm:col-span-2">
                         <span className="crud-field-label">Notes</span>
-                        <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder="Optional payment reference or note" />
+                        <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder={t("Optional payment reference or note")} />
                       </label>
                     </div>
                   </section>
                 </div>
               </div>
               <div className="crud-modal-footer">
-                <Button disabled={loading}>{loading ? "Recording..." : "Record payment"}</Button>
-                <Button type="button" variant="outline" onClick={() => close()}>Cancel</Button>
+                <Button disabled={loading}>{loading ? t("Recording...") : t("Record payment")}</Button>
+                <Button type="button" variant="outline" onClick={() => close()}>{t("Cancel")}</Button>
               </div>
             </form>
           </div>

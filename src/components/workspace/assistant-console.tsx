@@ -1,4 +1,6 @@
 "use client";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
+import { formatLegacyCopy } from "@/lib/i18n/legacy-format";
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -88,6 +90,7 @@ async function fetchAssistantJson(input: RequestInfo | URL, init?: RequestInit, 
 }
 
 export function AssistantConsole({ initialThreadId }: { initialThreadId?: string }) {
+  const { t } = useDisplayLanguage();
   const [threadId, setThreadId] = useState<string | undefined>(initialThreadId);
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [threadSearch, setThreadSearch] = useState("");
@@ -409,10 +412,10 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
         clearActiveThreadIfDeleted(id);
       }, 260);
       choreographyTimers.current.add(timer);
-      toast.success("Chat history deleted.");
+      toast.success(t("Chat history deleted."));
       router.refresh();
     } catch {
-      toast.error("That chat history could not be deleted.");
+      toast.error(t("That chat history could not be deleted."));
     } finally {
       setDeletingThreadId(null);
     }
@@ -427,7 +430,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
       setThreads(Array.isArray(data.threads) ? data.threads : []);
       if (threadToLoad) await loadThread(threadToLoad, { silent: true });
     } catch {
-      toast.error("Assistant history could not be loaded.");
+      toast.error(t("Assistant history could not be loaded."));
     } finally {
       setThreadsLoading(false);
     }
@@ -470,7 +473,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
       window.setTimeout(() => scrollToConversationEnd("auto"), 0);
     } catch {
       pendingHistorySnapshotRef.current = new Map();
-      toast.error("That assistant thread could not be opened.");
+      toast.error(t("That assistant thread could not be opened."));
     } finally {
       setThreadLoadingId(null);
     }
@@ -493,7 +496,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
 
   function typeAiMessage(message: Omit<ChatMessage, "id" | "role" | "isTyping">) {
     const id = messageId("ai");
-    const fullContent = message.content || "No response returned.";
+    const fullContent = message.content || t("No response returned.");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     setTypingResponse(!reduceMotion);
@@ -571,7 +574,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
       }
       setShowThinking(false);
       typeAiMessage({
-        content: data.answer || data.error || "No response returned.",
+        content: data.answer || data.error || t("No response returned."),
         action: data.action || null,
         previewAction: data.previewAction || null
       });
@@ -579,7 +582,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
     } catch (error) {
       setShowThinking(false);
       setMessages((current) => current.filter((message) => message.id !== userMessageId));
-      toast.error("The AI assistant is not working right now.");
+      toast.error(t("The AI assistant is not working right now."));
       typeAiMessage({ content: assistantUnavailableMessage(error) });
     } finally {
       setLoading(false);
@@ -623,7 +626,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
       setResolvedPreviews((current) => new Set(current).add(previewAction.previewId));
       setShowThinking(false);
       typeAiMessage({
-        content: data.answer || data.error || "No response returned.",
+        content: data.answer || data.error || t("No response returned."),
         action: data.action || null,
         previewAction: data.previewAction || null
       });
@@ -631,7 +634,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
     } catch (error) {
       setShowThinking(false);
       setMessages((current) => current.filter((message) => message.id !== userMessageId));
-      toast.error("The AI assistant is not working right now.");
+      toast.error(t("The AI assistant is not working right now."));
       typeAiMessage({ content: assistantUnavailableMessage(error) });
     } finally {
       setLoading(false);
@@ -639,13 +642,13 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
   }
 
   const chips = [
-    { label: "Reorder plan", prompt: "Run a reorder plan from live stock" },
-    { label: "Collection risks", prompt: "Show the highest collection risks" },
-    { label: "Weak sellers", prompt: "Find products with weak sales quality" },
-    { label: "Cashflow brief", prompt: "Prepare a cashflow risk brief" },
-    { label: "Create customer", prompt: "Create customer: Bright Star School, phone 03001234567, address Gulberg Lahore, credit limit 250000" },
-    { label: "Add product", prompt: "Add product: HP EliteBook 840, category Laptops, cost 190000, sale price 225000, stock 8, low stock 3" },
-    { label: "Search printer", prompt: "Search products named printer before preparing an invoice" }
+    { label: t("Reorder plan"), prompt: "Run a reorder plan from live stock" },
+    { label: t("Collection risks"), prompt: "Show the highest collection risks" },
+    { label: t("Weak sellers"), prompt: "Find products with weak sales quality" },
+    { label: t("Cashflow brief"), prompt: "Prepare a cashflow risk brief" },
+    { label: t("Create customer"), prompt: "Create customer: Bright Star School, phone 03001234567, address Gulberg Lahore, credit limit 250000" },
+    { label: t("Add product"), prompt: "Add product: HP EliteBook 840, category Laptops, cost 190000, sale price 225000, stock 8, low stock 3" },
+    { label: t("Search printer"), prompt: "Search products named printer before preparing an invoice" }
   ];
 
   return (
@@ -655,30 +658,26 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
           <aside className={cn("assistant-thread-sidebar", historyOpen && "is-open", historyCollapsed && "is-collapsed")}>
             <div className="assistant-thread-sidebar-head">
               <div>
-                <p className="assistant-thread-kicker">History</p>
-                <h3>Conversations</h3>
+                <p className="assistant-thread-kicker">{t("History")}</p>
+                <h3>{t("Conversations")}</h3>
               </div>
               <div className="assistant-thread-head-actions">
                 <Button type="button" size="sm" onClick={newChat} disabled={isBusy}>
-                  <Plus className="size-4" />
-                  New
-                </Button>
-                <Button type="button" variant="outline" size="icon" className="assistant-thread-collapse-button" onClick={closeHistoryPanel} title="Collapse chat history">
+                  <Plus className="size-4" />{t("New")}</Button>
+                <Button type="button" variant="outline" size="icon" className="assistant-thread-collapse-button" onClick={closeHistoryPanel} title={t("Collapse chat history")}>
                   <PanelLeftClose className="size-4" />
                 </Button>
               </div>
             </div>
             <label className="assistant-thread-search">
               <Search className="size-4" />
-              <Input value={threadSearch} onChange={(event) => setThreadSearch(event.target.value)} placeholder="Search chats" />
+              <Input value={threadSearch} onChange={(event) => setThreadSearch(event.target.value)} placeholder={t("Search chats")} />
             </label>
-            <div ref={historyListRef} className="assistant-thread-list" aria-label="Assistant chat history" aria-busy={threadsLoading || undefined}>
+            <div ref={historyListRef} className="assistant-thread-list" aria-label={t("Assistant chat history")} aria-busy={threadsLoading || undefined}>
               {threadsLoading ? (
                 <>
                   <div className="assistant-thread-loading-note">
-                    <Loader2 className="size-3.5 animate-spin" />
-                    Loading conversations
-                  </div>
+                    <Loader2 className="size-3.5 animate-spin" />{t("Loading conversations")}</div>
                   {Array.from({ length: 5 }).map((_, index) => (
                     <div key={index} className="assistant-thread-skeleton">
                       <span className="assistant-thread-skeleton-icon" />
@@ -718,11 +717,11 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
                     </span>
                     <span className="min-w-0">
                       <strong>{thread.title}</strong>
-                      <small>{shortPreview(thread.lastMessage)}</small>
+                      <small>{thread.lastMessage?.trim() ? shortPreview(thread.lastMessage) : t("No messages yet")}</small>
                       <em>
                         <Clock3 className="size-3" />
                         {threadTime(thread.lastMessageAt || thread.updatedAt)}
-                        {thread.messageCount ? ` • ${thread.messageCount} messages` : ""}
+                        {thread.messageCount ? formatLegacyCopy(t, " • {0} messages", thread.messageCount) : ""}
                       </em>
                     </span>
                   </button>
@@ -730,11 +729,9 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
                         {confirmingDelete ? (
                           <>
                             <button type="button" className="assistant-thread-confirm-delete" onClick={() => deleteThread(thread.id)} disabled={isBusy}>
-                              {deleting ? <Loader2 className="size-3.5 animate-spin" /> : "Delete"}
+                              {deleting ? <Loader2 className="size-3.5 animate-spin" /> : t("Delete")}
                             </button>
-                            <button type="button" className="assistant-thread-cancel-delete" onClick={() => setDeleteConfirmId(null)} disabled={deleting}>
-                              Cancel
-                            </button>
+                            <button type="button" className="assistant-thread-cancel-delete" onClick={() => setDeleteConfirmId(null)} disabled={deleting}>{t("Cancel")}</button>
                           </>
                         ) : (
                           <button
@@ -742,8 +739,8 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
                             className="assistant-thread-delete"
                             onClick={() => setDeleteConfirmId(thread.id)}
                             disabled={isBusy || removing}
-                            aria-label={`Delete ${thread.title}`}
-                            title="Delete chat history"
+                            aria-label={formatLegacyCopy(t, "Delete {0}", thread.title)}
+                            title={t("Delete chat history")}
                           >
                             <Trash2 className="size-4" />
                           </button>
@@ -753,7 +750,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
                   );
                 })
               ) : (
-                <div className="assistant-thread-empty">No saved conversations yet.</div>
+                <div className="assistant-thread-empty">{t("No saved conversations yet.")}</div>
               )}
             </div>
           </aside>
@@ -762,7 +759,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
             type="button"
             className={cn("assistant-history-backdrop", historyOpen && "is-open")}
             onClick={() => setHistoryOpen(false)}
-            aria-label="Close chat history"
+            aria-label={t("Close chat history")}
             tabIndex={historyOpen ? 0 : -1}
           />
 
@@ -773,8 +770,8 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
                   type="button"
                   className="assistant-history-toggle"
                   onClick={toggleHistoryPanel}
-                  aria-label={historyCollapsed ? "Expand chat history" : "Toggle chat history"}
-                  title={historyCollapsed ? "Expand chat history" : "Toggle chat history"}
+                  aria-label={historyCollapsed ? t("Expand chat history") : t("Toggle chat history")}
+                  title={historyCollapsed ? t("Expand chat history") : t("Toggle chat history")}
                 >
                   {historyCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
                 </button>
@@ -782,10 +779,8 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
                   <Sparkles className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-semibold tracking-normal">{activeThread?.title || "New ShopIQ chat"}</p>
-                  <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                    Live Gemini assistance with role-aware ShopIQ tools, saved history, and confirmation-gated database actions.
-                  </p>
+                  <p className="font-semibold tracking-normal">{activeThread?.title || t("New ShopIQ chat")}</p>
+                  <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{t("Live Gemini assistance with role-aware ShopIQ tools, saved history, and confirmation-gated database actions.")}</p>
                 </div>
               </div>
               <Badge variant="success" className="w-fit shrink-0">
@@ -796,7 +791,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
 
             <div className="assistant-chip-row">
               {chips.map((chip) => (
-                <button key={chip.label} type="button" className="assistant-chip" onClick={() => ask(chip.prompt)} disabled={isBusy} title={chip.prompt}>
+                <button key={chip.label} type="button" className="assistant-chip" onClick={() => ask(chip.prompt)} disabled={isBusy} title={t(chip.prompt)}>
                   {chip.label}
                 </button>
               ))}
@@ -828,33 +823,27 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
                       )}
                     >
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{message.role === "AI" ? "ShopIQ Copilot" : "You"}</p>
-                        {message.previewAction ? <Badge variant={previewResolved ? "secondary" : "warning"}>{previewResolved ? "Resolved preview" : actionLabel(message.previewAction.type)}</Badge> : null}
-                        {message.action && !message.isTyping ? <Badge variant="success">Completed</Badge> : null}
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{message.role === "AI" ? t("ShopIQ Copilot") : t("You")}</p>
+                        {message.previewAction ? <Badge variant={previewResolved ? "secondary" : "warning"}>{previewResolved ? t("Resolved preview") : t(actionLabel(message.previewAction.type))}</Badge> : null}
+                        {message.action && !message.isTyping ? <Badge variant="success">{t("Completed")}</Badge> : null}
                       </div>
                       <FormattedAiContent content={message.content} />
-                      {message.isTyping ? <span className="typing-caret" aria-label="Assistant is typing" /> : null}
+                      {message.isTyping ? <span className="typing-caret" aria-label={t("Assistant is typing")} /> : null}
                       {message.previewAction && !previewResolved && !message.isTyping ? (
                         <div className="mt-4 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-muted-foreground">
                           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                             <div className="flex items-start gap-3">
                               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                               <div>
-                                <p className="font-medium text-foreground">Approval required before writing to the database</p>
-                                <p className="mt-1 leading-6">
-                                  Review this preview carefully. The server will only execute it after you press approve or send a clear confirmation.
-                                </p>
+                                <p className="font-medium text-foreground">{t("Approval required before writing to the database")}</p>
+                                <p className="mt-1 leading-6">{t("Review this preview carefully. The server will only execute it after you press approve or send a clear confirmation.")}</p>
                               </div>
                             </div>
                             <div className="flex shrink-0 flex-wrap gap-2">
                               <Button size="sm" onClick={() => decidePreview(message.previewAction!, "approve")} disabled={isBusy}>
-                                <CheckCircle2 className="size-4" />
-                                Approve
-                              </Button>
+                                <CheckCircle2 className="size-4" />{t("Approve")}</Button>
                               <Button size="sm" variant="outline" onClick={() => decidePreview(message.previewAction!, "cancel")} disabled={isBusy}>
-                                <XCircle className="size-4" />
-                                Cancel
-                              </Button>
+                                <XCircle className="size-4" />{t("Cancel")}</Button>
                             </div>
                           </div>
                         </div>
@@ -872,17 +861,17 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
               ) : (
                 <div className="assistant-welcome-state">
                   <Sparkles className="size-8" />
-                  <h3>Start a saved ShopIQ conversation</h3>
-                  <p>Ask about earnings, dues, inventory risks, billing work, or prepare a database action that requires your approval before writing.</p>
+                  <h3>{t("Start a saved ShopIQ conversation")}</h3>
+                  <p>{t("Ask about earnings, dues, inventory risks, billing work, or prepare a database action that requires your approval before writing.")}</p>
                 </div>
               )}
               {showThinking ? (
                 <div className="message-bubble message-enter message-enter-ai message-bubble-thinking border-primary/20 bg-primary/5">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">ShopIQ Copilot</p>
-                    <Badge variant="secondary">Thinking</Badge>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t("ShopIQ Copilot")}</p>
+                    <Badge variant="secondary">{t("Thinking")}</Badge>
                   </div>
-                  <div className="typing-orbit" aria-label="Gemini is thinking">
+                  <div className="typing-orbit" aria-label={t("Gemini is thinking")}>
                     <span />
                     <span />
                     <span />
@@ -896,7 +885,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
               <Textarea
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
-                placeholder={threadId ? "Continue this saved conversation..." : "Ask a question to create a new saved chat..."}
+                placeholder={threadId ? t("Continue this saved conversation...") : t("Ask a question to create a new saved chat...")}
                 rows={2}
                 disabled={isBusy}
                 className="min-h-[58px] max-h-[170px] resize-none rounded-2xl"
@@ -909,7 +898,7 @@ export function AssistantConsole({ initialThreadId }: { initialThreadId?: string
               />
               <Button className="assistant-send-button sm:min-h-[58px]" onClick={() => ask()} disabled={isBusy || !question.trim()}>
                 <Send className="size-4" />
-                {typingResponse ? "Typing..." : showThinking ? "Thinking..." : loading ? "Sending..." : "Ask"}
+                {typingResponse ? t("Typing...") : showThinking ? t("Thinking...") : loading ? t("Sending...") : t("Ask")}
               </Button>
             </div>
           </section>

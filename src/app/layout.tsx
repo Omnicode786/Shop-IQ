@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { getRequestLanguage } from "@/lib/i18n/server";
+import { DisplayLanguage } from "@/components/workspace/display-language";
 import { ThemeProvider } from "@/components/theme-provider";
 import { THEME_STORAGE_KEY, UI_MODE_STORAGE_KEY, SHADCN_THEME_STORAGE_KEY } from "@/lib/theme-keys";
 import { ToastProvider } from "@/components/ui/toast-provider";
@@ -19,6 +21,7 @@ function ThemeScript() {
   return <script dangerouslySetInnerHTML={{ __html: code }} />;
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" suppressHydrationWarning><head><ThemeScript /></head><body><ThemeProvider>{children}<ToastProvider /></ThemeProvider></body></html>;
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const language = await getRequestLanguage();
+  return <html lang={language} suppressHydrationWarning><head><ThemeScript /></head><body><ThemeProvider><DisplayLanguage initialLanguage={language}>{children}<ToastProvider /></DisplayLanguage></ThemeProvider></body></html>;
 }

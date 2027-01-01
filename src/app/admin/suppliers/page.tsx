@@ -1,3 +1,4 @@
+import { getServerCopy } from "@/lib/i18n/server";
 import { WorkSummary } from "@/components/workspace/work-summary";
 import { Truck, WalletCards } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
@@ -15,6 +16,7 @@ function money(value: any) {
 }
 
 export default async function Suppliers({ searchParams: pendingParams }: { searchParams?: Promise<TableSearchParams> }) {
+  const t = await getServerCopy();
   const searchParams = await pendingParams;
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
@@ -60,85 +62,85 @@ export default async function Suppliers({ searchParams: pendingParams }: { searc
 
   return (
     <>
-      <SectionHeader title="Suppliers" description="Find a supplier or check what you owe." />
+      <SectionHeader title="Suppliers" description={t("Find a supplier or check what you owe.")} />
       <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Suppliers"
-          title="Supplier reliability desk"
-          description="A supplier control surface for payables, contact data, purchase relationships and reliability scoring."
+          title={t("Supplier reliability desk")}
+          description={t("A supplier control surface for payables, contact data, purchase relationships and reliability scoring.")}
           icon={Truck}
-          badge="Payable view"
+          badge={t("Payable view")}
           stats={[
             { label: "Suppliers", value: supplierCount },
-            { label: "Payables", value: money(dues) },
-            { label: "Avg reliability", value: `${Math.round(Number(supplierBalance._avg.reliabilityScore || 0))}%` }
+            { label: t("Payables"), value: money(dues) },
+            { label: t("Avg reliability"), value: `${Math.round(Number(supplierBalance._avg.reliabilityScore || 0))}%` }
           ]}
         />
         <ModuleInsightPanel
-          title="Purchase readiness"
-          description="Keep supplier records complete before purchasing so stock intake and payables stay clean."
+          title={t("Purchase readiness")}
+          description={t("Keep supplier records complete before purchasing so stock intake and payables stay clean.")}
           icon={WalletCards}
           insights={[
-            { label: "Supplier accounts", value: supplierCount },
-            { label: "Outstanding payable", value: money(dues) },
-            { label: "Purchase-linked", value: suppliers.filter((supplier: any) => supplier.purchaseCount > 0).length }
+            { label: t("Supplier accounts"), value: supplierCount },
+            { label: t("Outstanding payable"), value: money(dues) },
+            { label: t("Purchase-linked"), value: suppliers.filter((supplier: any) => supplier.purchaseCount > 0).length }
           ]}
         />
       </div>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <MetricCard icon={Truck} title="Suppliers" value={supplierCount} />
-        <MetricCard icon={WalletCards} title="Payables" value={money(dues)} tone="rose" />
+        <MetricCard icon={WalletCards} title={t("Payables")} value={money(dues)} tone="rose" />
       </div>
       </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Supplier accounts"
-          description="Admins and managers can create, edit and remove unused supplier records. Staff keep read-only visibility."
+          title={t("Supplier accounts")}
+          description={t("Admins and managers can create, edit and remove unused supplier records. Staff keep read-only visibility.")}
           endpoint="/api/suppliers"
           rows={suppliers}
           pagination={paginationMeta(table, suppliersTotal)}
           filterConfig={{
             facetKey: "supplierTypeDisplay",
-            facetLabel: "Type",
+            facetLabel: t("Type"),
             facetOptions: supplierTypeOptions,
             dateKey: "updatedAt",
-            dateLabel: "Updated"
+            dateLabel: t("Updated")
           }}
           fields={[
-            { key: "name", label: "Supplier name", required: true },
+            { key: "name", label: t("Supplier name"), required: true },
             { key: "phone", label: "Phone" },
             { key: "email", label: "Email", type: "email" },
-            { key: "address", label: "Address", span: "half" },
-            { key: "contactPerson", label: "Contact person" },
-            { key: "supplierType", label: "Supplier type" },
-            { key: "paymentTerms", label: "Payment terms" },
-            { key: "leadTimeDays", label: "Lead time days", type: "number" },
+            { key: "address", label: t("Address"), span: "half" },
+            { key: "contactPerson", label: t("Contact person") },
+            { key: "supplierType", label: t("Supplier type") },
+            { key: "paymentTerms", label: t("Payment terms") },
+            { key: "leadTimeDays", label: t("Lead time days"), type: "number" },
             { key: "ntn", label: "NTN" },
             { key: "gstNumber", label: "GST number" },
-            { key: "balance", label: "Current payable", type: "number", readOnly: true },
-            { key: "openingBalance", label: "Opening payable", type: "number", hideOnEdit: true },
-            { key: "balanceAdjustment", label: "Adjust balance (+/-)", type: "number", hideOnCreate: true },
-            { key: "balanceAdjustmentReason", label: "Adjustment reason", type: "select", hideOnCreate: true, options: [{ label: "Opening balance correction", value: "Opening balance correction" }, { label: "Supplier discount/waiver", value: "Supplier discount/waiver" }, { label: "Refund adjustment", value: "Refund adjustment" }, { label: "Other", value: "Other" }] },
-            { key: "balanceAdjustmentNote", label: "Adjustment note", type: "text", hideOnCreate: true, span: "full" },
-            { key: "reliabilityScore", label: "Reliability score", type: "number" },
-            { key: "status", label: "Status", type: "select", options: [{ label: "Active", value: "ACTIVE" }, { label: "Inactive", value: "INACTIVE" }] },
+            { key: "balance", label: t("Current payable"), type: "number", readOnly: true },
+            { key: "openingBalance", label: t("Opening payable"), type: "number", hideOnEdit: true },
+            { key: "balanceAdjustment", label: t("Adjust balance (+/-)"), type: "number", hideOnCreate: true },
+            { key: "balanceAdjustmentReason", label: t("Adjustment reason"), type: "select", hideOnCreate: true, options: [{ label: t("Opening balance correction"), value: "Opening balance correction" }, { label: t("Supplier discount/waiver"), value: "Supplier discount/waiver" }, { label: t("Refund adjustment"), value: "Refund adjustment" }, { label: t("Other"), value: "Other" }] },
+            { key: "balanceAdjustmentNote", label: t("Adjustment note"), type: "text", hideOnCreate: true, span: "full" },
+            { key: "reliabilityScore", label: t("Reliability score"), type: "number" },
+            { key: "status", label: t("Status"), type: "select", options: [{ label: t("Active"), value: "ACTIVE" }, { label: t("Inactive"), value: "INACTIVE" }] },
             { key: "notes", label: "Notes", type: "textarea", span: "full" }
           ]}
           columns={[
             { key: "name", label: "Supplier" },
-            { key: "contactPerson", label: "Contact" },
-            { key: "supplierTypeDisplay", label: "Type" },
-            { key: "leadTimeDisplay", label: "Lead time" },
-            { key: "purchaseCount", label: "Purchases" },
-            { key: "reliabilityDisplay", label: "Reliability" },
-            { key: "balanceDisplay", label: "Balance" },
-            { key: "statusDisplay", label: "Status" }
+            { key: "contactPerson", label: t("Contact") },
+            { key: "supplierTypeDisplay", label: t("Type") },
+            { key: "leadTimeDisplay", label: t("Lead time") },
+            { key: "purchaseCount", label: t("Purchases") },
+            { key: "reliabilityDisplay", label: t("Reliability") },
+            { key: "balanceDisplay", label: t("Balance") },
+            { key: "statusDisplay", label: t("Status") }
           ]}
           canCreate={can(user?.role, "suppliers", "create")}
           canUpdate={can(user?.role, "suppliers", "update")}
           canDelete={can(user?.role, "suppliers", "delete")}
-          createLabel="Add supplier"
+          createLabel={t("Add supplier")}
         />
       </div>
     </>

@@ -1,8 +1,11 @@
 "use client";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
+import { formatLegacyCopy } from "@/lib/i18n/legacy-format";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, ReceiptText, UserPlus, X } from "lucide-react";
+import { CreditCard, ReceiptText, UserPlus, X, Tag, ContactRound } from "lucide-react";
+import { FormDisclosure } from "./form-disclosure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,6 +35,7 @@ function money(value: number) {
 const MODAL_EXIT_MS = 380;
 
 export function BillingFlow({ customers, products, canCreate }: { customers: CustomerOption[]; products: ProductOption[]; canCreate: boolean }) {
+  const { t } = useDisplayLanguage();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -162,19 +166,20 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
     event.preventDefault();
     if (!canCreate) return;
     if (!form.productId) {
-      stopWithMessage("Choose a product before creating the invoice.");
+      document.getElementById("shopiq-invoice-product")?.focus();
+      stopWithMessage(t("Choose a product before creating the invoice."));
       return;
     }
     if (!selectedProduct || selectedProduct.stockQty < quantity) {
-      stopWithMessage(`${selectedProduct?.name || "Selected product"} does not have enough stock.`);
+      stopWithMessage(formatLegacyCopy(t, "{0} does not have enough stock.", selectedProduct?.name || "Selected product"));
       return;
     }
     if (createCustomer && !form.customerName.trim()) {
-      stopWithMessage("Enter the new customer name or switch back to walk-in/select customer.");
+      stopWithMessage(t("Enter the new customer name or switch back to walk-in/select customer."));
       return;
     }
     if (due > 0 && isWalkInCustomer) {
-      stopWithMessage(WALK_IN_PAYMENT_REQUIRED_MESSAGE);
+      stopWithMessage(t(WALK_IN_PAYMENT_REQUIRED_MESSAGE));
       return;
     }
 
@@ -196,9 +201,9 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
           cache: "no-store"
         });
         const customerData = await customerResponse.json().catch(() => ({}));
-        if (!customerResponse.ok) throw new Error(customerData.error || "Unable to create customer.");
+        if (!customerResponse.ok) throw new Error(customerData.error || t("Unable to create customer."));
         customerId = customerData.customer?.id;
-        toast.success("Customer created successfully.");
+        toast.success(t("Customer created successfully."));
       }
 
       const invoiceResponse = await fetch("/api/invoices", {
@@ -219,13 +224,13 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
         cache: "no-store"
       });
       const invoiceData = await invoiceResponse.json().catch(() => ({}));
-      if (!invoiceResponse.ok) throw new Error(invoiceData.error || "Unable to create invoice.");
+      if (!invoiceResponse.ok) throw new Error(invoiceData.error || t("Unable to create invoice."));
 
-      toast.success("Invoice created successfully.");
+      toast.success(t("Invoice created successfully."));
       close({ force: true, resetAfter: true });
       router.refresh();
     } catch (error: any) {
-      const errorMessage = error?.message || "Billing flow failed.";
+      const errorMessage = error?.message || t("Billing flow failed.");
       setMessage(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -238,144 +243,127 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
   return (
     <>
       <Button type="button" onClick={openFlow} className="w-full sm:w-auto">
-        <ReceiptText className="size-4" />
-        Create invoice
-      </Button>
+        <ReceiptText className="size-4" />{t("Create invoice")}</Button>
       {open ? (
         <ModalPortal>
         <div className="crud-modal-layer" data-state={closing ? "closing" : "open"} role="presentation">
-          <button type="button" className="crud-modal-backdrop" data-state={closing ? "closing" : "open"} aria-label="Close billing flow" onClick={() => close()} />
+          <button type="button" className="crud-modal-backdrop" data-state={closing ? "closing" : "open"} aria-label={t("Close billing flow")} onClick={() => close()} />
           <div className="crud-modal motion-modal billing-flow-modal" data-state={closing ? "closing" : "open"} style={modalMotionStyle(modalOrigin)} role="dialog" aria-modal="true" aria-labelledby="billing-flow-title">
             <form onSubmit={submit} noValidate>
               <div className="crud-modal-heading">
                 <div className="min-w-0">
-                  <p id="billing-flow-title" className="text-lg font-semibold tracking-normal">Guided billing flow</p>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">Create the customer and invoice in one focused workflow.</p>
+                  <p id="billing-flow-title" className="text-lg font-semibold tracking-normal">{t("Create invoice")}</p>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("Choose an item and quantity. Walk-in sales are paid in full.","Samaan aur miqdaar chunein. Walk-in bill ki poori adaigi hoti hai.")}</p>
                 </div>
-                <Button type="button" variant="outline" size="icon" onClick={() => close()} title="Close billing flow">
+                <Button type="button" variant="outline" size="icon" onClick={() => close()} title={t("Close billing flow")}>
                   <X className="size-4" />
                 </Button>
               </div>
               {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
               <div className="crud-modal-body">
-                <div className="billing-flow-steps">
-                  <section className="billing-flow-section">
-                    <div className="billing-flow-section-title">
-                      <UserPlus className="size-4" />
-                      <span>Customer</span>
-                    </div>
-                    <div className="billing-toggle">
-                      <button type="button" data-active={!createCustomer || undefined} onClick={() => setCreateCustomer(false)}>Select existing</button>
-                      <button type="button" data-active={createCustomer || undefined} onClick={() => setCreateCustomer(true)}>Create new</button>
+                <div className="grid gap-3">
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(6rem,1fr)]">
+                    <label className="crud-field">
+                        <span className="crud-field-label">{t("Product")} <i aria-hidden="true">*</i></span>
+                        <select id="shopiq-invoice-product" required className="form-select" value={form.productId} onChange={(event) => update("productId", event.target.value)}>
+                          <option value="">{t("Choose product")}</option>
+                          {products.map((product) => (
+                            <option key={product.id} value={product.id}>{product.name} - {product.stockQty} {product.unit || "pcs"} {t("left")}</option>
+                          ))}
+                        </select>
+                      </label><label className="crud-field">
+                        <span className="crud-field-label">{t("Quantity")}</span>
+                        <Input type="number" min={1} value={form.quantity} onChange={(event) => update("quantity", event.target.value)} />
+                      </label>
+                  </div>
+                  <FormDisclosure icon={UserPlus} title={t("Customer","Gahak")}
+                    hint={createCustomer ? form.customerName || t("New customer","Naya gahak") : customers.find(c=>c.id===form.customerId)?.name || t("Walk-in customer")}
+                    defaultOpen={Boolean(form.customerId || createCustomer)} revealError={Boolean(message && createCustomer && !form.customerName.trim())}>
+                    <div className="grid gap-3 sm:col-span-2"><div className="billing-toggle">
+                      <button type="button" data-active={!createCustomer || undefined} onClick={() => setCreateCustomer(false)}>{t("Select existing")}</button>
+                      <button type="button" data-active={createCustomer || undefined} onClick={() => setCreateCustomer(true)}>{t("Create new")}</button>
                     </div>
                     {createCustomer ? (
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        <label className="crud-field sm:col-span-3">
-                          <span className="crud-field-label">Customer name <i aria-hidden="true">*</i></span>
-                          <Input value={form.customerName} onChange={(event) => update("customerName", event.target.value)} placeholder="Customer name" />
+                      <div className="grid gap-3 sm:grid-cols-1">
+                        <label className="crud-field ">
+                          <span className="crud-field-label">{t("Customer name")} <i aria-hidden="true">*</i></span>
+                          <Input value={form.customerName} onChange={(event) => update("customerName", event.target.value)} placeholder={t("Customer name")} />
                         </label>
-                        <label className="crud-field">
-                          <span className="crud-field-label">Phone</span>
+                        <FormDisclosure icon={ContactRound} title={t("Contact details","Raabtay ki tafseel")} defaultOpen={Boolean(form.customerPhone || form.customerArea)}><label className="crud-field">
+                          <span className="crud-field-label">{t("Phone","Phone number")}</span>
                           <Input value={form.customerPhone} onChange={(event) => update("customerPhone", event.target.value)} placeholder="03xx..." inputMode="tel" />
-                        </label>
-                        <label className="crud-field sm:col-span-2">
-                          <span className="crud-field-label">Area</span>
-                          <Input value={form.customerArea} onChange={(event) => update("customerArea", event.target.value)} placeholder="Area / block" />
-                        </label>
+                        </label><label className="crud-field ">
+                          <span className="crud-field-label">{t("Area")}</span>
+                          <Input value={form.customerArea} onChange={(event) => update("customerArea", event.target.value)} placeholder={t("Area / block")} />
+                        </label></FormDisclosure>
+                        
                       </div>
                     ) : (
                       <label className="crud-field">
-                        <span className="crud-field-label">Customer</span>
+                        <span className="crud-field-label">{t("Customer")}</span>
                         <select className="form-select" value={form.customerId} onChange={(event) => update("customerId", event.target.value)}>
-                          <option value="">Walk-in customer</option>
+                          <option value="">{t("Walk-in customer")}</option>
                           {customers.map((customer) => (
                             <option key={customer.id} value={customer.id}>{customer.name}{customer.phone ? ` - ${customer.phone}` : ""}</option>
                           ))}
                         </select>
                       </label>
-                    )}
-                  </section>
-
-                  <section className="billing-flow-section">
-                    <div className="billing-flow-section-title">
-                      <ReceiptText className="size-4" />
-                      <span>Invoice item</span>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-[1.4fr_0.6fr_0.7fr]">
-                      <label className="crud-field">
-                        <span className="crud-field-label">Product <i aria-hidden="true">*</i></span>
-                        <select className="form-select" value={form.productId} onChange={(event) => update("productId", event.target.value)}>
-                          <option value="">Choose product</option>
-                          {products.map((product) => (
-                            <option key={product.id} value={product.id}>{product.name} - {product.stockQty} {product.unit || "pcs"} left</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="crud-field">
-                        <span className="crud-field-label">Quantity</span>
-                        <Input type="number" min={1} value={form.quantity} onChange={(event) => update("quantity", event.target.value)} />
-                      </label>
-                      <label className="crud-field">
-                        <span className="crud-field-label">Discount</span>
-                        <Input type="number" min={0} value={form.discount} onChange={(event) => update("discount", event.target.value)} />
-                      </label>
-                    </div>
-                  </section>
-
-                  <section className="billing-flow-section">
-                    <div className="billing-flow-section-title">
-                      <CreditCard className="size-4" />
-                      <span>Payment</span>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <label className="crud-field">
-                        <span className="crud-field-label">Paid amount</span>
+                    )}</div>
+                  </FormDisclosure>
+                  <FormDisclosure icon={CreditCard} title={t("Payment","Adaigi")}
+                    hint={t(({CASH:"Cash",CARD:"Card",BANK_TRANSFER:"Bank transfer",JAZZCASH:"JazzCash",EASYPAISA:"EasyPaisa",CHEQUE:"Cheque",OTHER:"Other"} as Record<string,string>)[form.paymentMethod] || "Cash")}
+                    defaultOpen={form.paymentMethod !== "CASH" || !isWalkInCustomer}>
+                    <label className="crud-field">
+                        <span className="crud-field-label">{t("Paid amount")}</span>
                         <Input
                           type="number"
                           min={0}
                           value={isWalkInCustomer ? amountInputValue(total) : form.paidAmount}
                           onChange={(event) => update("paidAmount", event.target.value)}
                           readOnly={isWalkInCustomer}
-                          title={isWalkInCustomer ? "Walk-in invoices are paid in full on spot." : undefined}
+                          title={isWalkInCustomer ? t("Walk-in invoices are paid in full on spot.") : undefined}
                         />
-                        {isWalkInCustomer ? <span className="text-xs leading-5 text-muted-foreground">Walk-in bills are settled on spot. Select or create a customer to allow dues.</span> : null}
-                      </label>
-                      <label className="crud-field">
-                        <span className="crud-field-label">Payment method</span>
+                        {isWalkInCustomer ? <span className="text-xs leading-5 text-muted-foreground">{t("Walk-in bills are settled on spot. Select or create a customer to allow dues.")}</span> : null}
+                      </label><label className="crud-field">
+                        <span className="crud-field-label">{t("Payment method")}</span>
                         <select className="form-select" value={form.paymentMethod} onChange={(event) => update("paymentMethod", event.target.value)}>
-                          <option value="CASH">Cash</option>
+                          <option value="CASH">{t("Cash")}</option>
                           <option value="BANK_TRANSFER">Bank transfer</option>
                           <option value="CARD">Card</option>
                           <option value="JAZZCASH">JazzCash</option>
                           <option value="EASYPAISA">EasyPaisa</option>
                           <option value="CHEQUE">Cheque</option>
-                          <option value="OTHER">Other</option>
+                          <option value="OTHER">{t("Other")}</option>
                         </select>
                       </label>
-                      <label className="crud-field">
-                        <span className="crud-field-label">Channel</span>
+                  </FormDisclosure>
+                  <FormDisclosure icon={Tag} title={t("Discount, channel and notes","Riayat, zariya aur note")}
+                    hint={discount ? money(discount) : undefined} defaultOpen={Boolean(discount || form.notes || form.channel !== "POS")}>
+                    <label className="crud-field">
+                        <span className="crud-field-label">{t("Discount")}</span>
+                        <Input type="number" min={0} value={form.discount} onChange={(event) => update("discount", event.target.value)} />
+                      </label><label className="crud-field">
+                        <span className="crud-field-label">{t("Channel")}</span>
                         <select className="form-select" value={form.channel} onChange={(event) => update("channel", event.target.value)}>
                           <option value="POS">POS</option>
                           <option value="LOYALTY">Loyalty counter</option>
-                          <option value="B2B">B2B / bulk</option>
+                          <option value="B2B">{t("B2B / bulk")}</option>
                         </select>
-                      </label>
-                      <div className="billing-total-card">
-                        <span>Total</span>
-                        <strong>{money(total)}</strong>
-                        <small>{isWalkInCustomer ? "Walk-in paid on spot" : due > 0 ? `${money(due)} due` : "Fully paid"}</small>
-                      </div>
-                      <label className="crud-field sm:col-span-3">
+                      </label><label className="crud-field sm:col-span-2">
                         <span className="crud-field-label">Notes</span>
-                        <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder="Optional invoice note" />
+                        <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder={t("Optional invoice note")} />
                       </label>
-                    </div>
-                  </section>
+                  </FormDisclosure>
+                  <div className="billing-total-card">
+                        <span>{t("Total")}</span>
+                        <strong>{money(total)}</strong>
+                        <small>{isWalkInCustomer ? t("Walk-in paid on spot") : due > 0 ? formatLegacyCopy(t, "{0} due", money(due)) : t("Fully paid")}</small>
+                      </div>
                 </div>
               </div>
               <div className="crud-modal-footer">
-                <Button disabled={loading}>{loading ? "Creating invoice..." : "Create invoice"}</Button>
-                <Button type="button" variant="outline" onClick={() => close()}>Cancel</Button>
+                <Button disabled={loading}>{loading ? t("Creating invoice...") : t("Create invoice")}</Button>
+                <Button type="button" variant="outline" onClick={() => close()}>{t("Cancel")}</Button>
               </div>
             </form>
           </div>

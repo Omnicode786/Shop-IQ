@@ -19,6 +19,7 @@ type Props = {
   send: (cmd: unknown, msg: string, onSaved?: () => void) => Promise<void>;
 };
 export function Reservations({ bookings, busy, send }: Props) {
+  const {t:ui} = useDisplayLanguage();
   const { word } = useDiningWords();
   const { t } = useDisplayLanguage();
   const { ask, confirmation } = useOriginConfirm();
@@ -57,28 +58,23 @@ export function Reservations({ bookings, busy, send }: Props) {
       </summary>
       <div className="rk-fields">
         <label>
-          Guest name
-          <input value={guest} maxLength={80} onChange={(e) => G(e.target.value)} />
+          {ui("Guest name")}<input value={guest} maxLength={80} onChange={(e) => G(e.target.value)} />
         </label>
         <label>
-          Table
-          <input value={table} maxLength={24} placeholder="e.g. 4" onChange={(e) => T(e.target.value)} />
+          {ui("Table")}<input value={table} maxLength={24} placeholder={ui("e.g. 4")} onChange={(e) => T(e.target.value)} />
         </label>
         <label>
-          Guests
-          <input type="number" min={1} max={100} value={party} onChange={(e) => P(e.target.value)} />
+          {ui("Guests")}<input type="number" min={1} max={100} value={party} onChange={(e) => P(e.target.value)} />
         </label>
         <label>
-          When · Pakistan time
-          <input type="datetime-local" value={at} onChange={(e) => A(e.target.value)} />
+          {ui("When · Pakistan time")}<input type="datetime-local" value={at} onChange={(e) => A(e.target.value)} />
         </label>
         <label>
-          Duration
-          <select value={min} onChange={(e) => M(e.target.value)}>
-            <option value="30">30 min</option>
-            <option value="60">1 hour</option>
-            <option value="90">90 min</option>
-            <option value="120">2 hours</option>
+          {ui("Duration")}<select value={min} onChange={(e) => M(e.target.value)}>
+            <option value="30">{ui("30 min")}</option>
+            <option value="60">{ui("1 hour")}</option>
+            <option value="90">{ui("90 min")}</option>
+            <option value="120">{ui("2 hours")}</option>
           </select>
         </label>
         <button
@@ -90,12 +86,12 @@ export function Reservations({ bookings, busy, send }: Props) {
           {word("Book table")}
         </button>
       </div>
-      {!bookings.length && <small>No upcoming bookings.</small>}
+      {!bookings.length && <small>{ui("No upcoming bookings.")}</small>}
       {bookings.map((b) => (
         <div key={b.id} className="rk-row">
           <span>
             <strong>
-              Table {b.tableKey} · {b.guest}
+              {ui("Table")} {b.tableKey} · {b.guest}
             </strong>
             <small>
               {new Date(b.startsAt).toLocaleString("en-PK", {
@@ -105,8 +101,7 @@ export function Reservations({ bookings, busy, send }: Props) {
                 hour: "numeric",
                 minute: "2-digit"
               })}{" "}
-              · {b.party} guests
-            </small>
+              · {b.party} {ui("guests")}</small>
           </span>
           <button
             disabled={busy}
@@ -117,7 +112,7 @@ export function Reservations({ bookings, busy, send }: Props) {
               )
             }
           >
-            {b.state === "BOOKED" ? "Seat guests" : "Release table"}
+            {b.state === "BOOKED" ? ui("Seat guests") : ui("Release table")}
           </button>
           {b.state === "BOOKED" && (
             <button
@@ -126,8 +121,7 @@ export function Reservations({ bookings, busy, send }: Props) {
                 b.guest + " · " + word("Table") + " " + b.tableKey, t("Cancel booking","Booking khatam karein"),
                 () => { void send({ action:"bookingState", id:b.id, state:"CANCELLED" }, "Booking cancelled."); })}
             >
-              Cancel
-            </button>
+              {ui("Cancel")}</button>
           )}
         </div>
       ))}

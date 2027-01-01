@@ -1,3 +1,4 @@
+import { getServerCopy } from "@/lib/i18n/server";
 import Link from "next/link";
 import { workspacePath } from "@/lib/workspace";
 import { WorkSummary } from "@/components/workspace/work-summary";
@@ -17,6 +18,7 @@ function money(value: any) {
 }
 
 export default async function ProductsPage({ searchParams: pendingParams }: { searchParams?: Promise<TableSearchParams> }) {
+  const t = await getServerCopy();
   const searchParams = await pendingParams;
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
@@ -53,10 +55,10 @@ export default async function ProductsPage({ searchParams: pendingParams }: { se
   ]);
   const products = toPlain(productsRaw).map((product: any) => ({
     ...product,
-    categoryName: product.category?.name || "Uncategorized",
+    categoryName: product.category?.name || t("Uncategorized"),
     supplierName: product.supplier?.name || "-",
     retailLocation: [product.aisle, product.shelf].filter(Boolean).join(" / ") || product.location || "-",
-    productTypeDisplay: product.productType || (product.isPerishable ? "Perishable" : "General"),
+    productTypeDisplay: product.productType || (product.isPerishable ? t("Perishable") : t("General")),
     stockDisplay: `${product.stockQty} ${product.unit}`,
     costDisplay: money(product.costPrice),
     saleDisplay: money(product.salePrice)
@@ -68,43 +70,43 @@ export default async function ProductsPage({ searchParams: pendingParams }: { se
   const low = activeProducts.filter((product: any) => product.stockQty <= product.reorderLevel);
   return (
     <>
-      <SectionHeader title="Stock" description="Add an item or check how much is left." />
-      {onlyLow && <p className="sq-notice">Showing low stock only. <Link className="font-semibold underline" href={workspacePath(user?.role,"products")}>Show all stock</Link></p>}
+      <SectionHeader title="Stock" description={t("Add an item or check how much is left.")} />
+      {onlyLow && <p className="sq-notice">{t("Showing low stock only.")} <Link className="font-semibold underline" href={workspacePath(user?.role,"products")}>{t("Show all stock")}</Link></p>}
       <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
-          eyebrow="Inventory"
-          title="Stock intelligence deck"
-          description="A structured inventory cockpit for creating SKUs, reviewing pricing, locating stock and acting before reorder levels are crossed."
+          eyebrow={t("Inventory")}
+          title={t("Stock intelligence deck")}
+          description={t("A structured inventory cockpit for creating SKUs, reviewing pricing, locating stock and acting before reorder levels are crossed.")}
           icon={Package}
-          badge="SKU operations"
+          badge={t("SKU operations")}
           stats={[
-            { label: "Active SKUs", value: activeProducts.length },
-            { label: "Inventory value", value: money(value) },
-            { label: "Low stock", value: low.length }
+            { label: t("Active SKUs"), value: activeProducts.length },
+            { label: t("Inventory value"), value: money(value) },
+            { label: t("Low stock"), value: low.length }
           ]}
         />
         <ModuleInsightPanel
-          title="Reorder signals"
-          description="The table below is searchable and role-aware, with archive protection and stock adjustment tracking."
+          title={t("Reorder signals")}
+          description={t("The table below is searchable and role-aware, with archive protection and stock adjustment tracking.")}
           icon={AlertTriangle}
           insights={[
-            { label: "Tracked categories", value: categories.length },
-            { label: "Items at risk", value: low.length },
-            { label: "Stock value", value: money(value) }
+            { label: t("Tracked categories"), value: categories.length },
+            { label: t("Items at risk"), value: low.length },
+            { label: t("Stock value"), value: money(value) }
           ]}
         />
       </div>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        <MetricCard icon={Package} title="Active SKUs" value={activeProducts.length} />
-        <MetricCard icon={Boxes} title="Inventory value" value={money(value)} tone="violet" />
-        <MetricCard icon={AlertTriangle} title="Low stock" value={low.length} tone="amber" />
+        <MetricCard icon={Package} title={t("Active SKUs")} value={activeProducts.length} />
+        <MetricCard icon={Boxes} title={t("Inventory value")} value={money(value)} tone="violet" />
+        <MetricCard icon={AlertTriangle} title={t("Low stock")} value={low.length} tone="amber" />
       </div>
       </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Your products"
-          description="Create, edit, archive and review product records. Stock edits create adjustment movements automatically."
+          title={t("Your products")}
+          description={t("Create, edit, archive and review product records. Stock edits create adjustment movements automatically.")}
           endpoint="/api/products"
           rows={products}
           pagination={paginationMeta(table, productsTotal)}
@@ -112,60 +114,60 @@ export default async function ProductsPage({ searchParams: pendingParams }: { se
             statusKey: "status",
             statusOptions: ["ACTIVE", "ARCHIVED"],
             facetKey: "categoryName",
-            facetLabel: "Category",
+            facetLabel: t("Category"),
             facetOptions: categories.map((category: any) => category.name),
             dateKey: "updatedAt",
-            dateLabel: "Updated"
+            dateLabel: t("Updated")
           }}
           fields={[
-            { key: "name", label: "Product name", required: true },
+            { key: "name", label: t("Product name"), required: true },
             { key: "sku", label: "SKU" },
             { key: "barcode", label: "Barcode" },
             { key: "brand", label: "Brand" },
-            { key: "categoryId", label: "Category", type: "select", options: categories.map((category: any) => ({ label: category.name, value: category.id })) },
-            { key: "supplierId", label: "Primary supplier", type: "select", options: suppliers.map((supplier: any) => ({ label: supplier.name, value: supplier.id })) },
-            { key: "unit", label: "Base unit (e.g. pcs, kg)" },
-            { key: "packUnit", label: "Pack unit (e.g. Box, Carton)" },
-            { key: "packSize", label: "Pack size (e.g. 12)", type: "number" },
-            { key: "costPrice", label: "Average cost price (per base unit)", type: "number", required: true },
-            { key: "latestPurchaseCost", label: "Latest purchase cost", type: "number", hideOnCreate: true, readOnly: true },
-            { key: "salePrice", label: "Sale price", type: "number", required: true },
-            { key: "taxRate", label: "Tax rate %", type: "number" },
-            { key: "discountRate", label: "Discount rate %", type: "number" },
-            { key: "stockQty", label: "System stock quantity", type: "number", required: true },
-            { key: "physicalCount", label: "Cycle Count (Physical count on shelf)", type: "number", hideOnCreate: true },
-            { key: "stockAdjustmentReason", label: "Stock adjustment reason", type: "select", hideOnCreate: true, options: [{ label: "Damage", value: "Damage" }, { label: "Count correction", value: "Count correction" }, { label: "Expired item", value: "Expired item" }, { label: "Theft/loss", value: "Theft/loss" }, { label: "Supplier return", value: "Supplier return" }, { label: "Manual correction", value: "Manual correction" }, { label: "Other", value: "Other" }] },
-            { key: "stockAdjustmentNote", label: "Adjustment note (if Other)", type: "text", hideOnCreate: true, span: "full" },
-            { key: "reorderLevel", label: "Low stock level", type: "number" },
-            { key: "reorderQuantity", label: "Reorder quantity", type: "number" },
-            { key: "location", label: "Location" },
-            { key: "aisle", label: "Aisle/counter" },
+            { key: "categoryId", label: t("Category"), type: "select", options: categories.map((category: any) => ({ label: category.name, value: category.id })) },
+            { key: "supplierId", label: t("Primary supplier"), type: "select", options: suppliers.map((supplier: any) => ({ label: supplier.name, value: supplier.id })) },
+            { key: "unit", label: t("Base unit (e.g. pcs, kg)") },
+            { key: "packUnit", label: t("Pack unit (e.g. Box, Carton)") },
+            { key: "packSize", label: t("Pack size (e.g. 12)"), type: "number" },
+            { key: "costPrice", label: t("Average cost price (per base unit)"), type: "number", required: true },
+            { key: "latestPurchaseCost", label: t("Latest purchase cost"), type: "number", hideOnCreate: true, readOnly: true },
+            { key: "salePrice", label: t("Sale price"), type: "number", required: true },
+            { key: "taxRate", label: t("Tax rate %"), type: "number" },
+            { key: "discountRate", label: t("Discount rate %"), type: "number" },
+            { key: "stockQty", label: t("System stock quantity"), type: "number", required: true },
+            { key: "physicalCount", label: t("Cycle Count (Physical count on shelf)"), type: "number", hideOnCreate: true },
+            { key: "stockAdjustmentReason", label: t("Stock adjustment reason"), type: "select", hideOnCreate: true, options: [{ label: t("Damage"), value: "Damage" }, { label: t("Count correction"), value: "Count correction" }, { label: t("Expired item"), value: "Expired item" }, { label: t("Theft/loss"), value: "Theft/loss" }, { label: t("Supplier return"), value: "Supplier return" }, { label: t("Manual correction"), value: "Manual correction" }, { label: t("Other"), value: "Other" }] },
+            { key: "stockAdjustmentNote", label: t("Adjustment note (if Other)"), type: "text", hideOnCreate: true, span: "full" },
+            { key: "reorderLevel", label: t("Low stock level"), type: "number" },
+            { key: "reorderQuantity", label: t("Reorder quantity"), type: "number" },
+            { key: "location", label: t("Location") },
+            { key: "aisle", label: t("Aisle/counter") },
             { key: "shelf", label: "Shelf" },
-            { key: "productType", label: "Product type" },
-            { key: "isPerishable", label: "Is Perishable/Batch Tracked?", type: "checkbox", span: "full" },
+            { key: "productType", label: t("Product type") },
+            { key: "isPerishable", label: t("Is Perishable/Batch Tracked?"), type: "checkbox", span: "full" },
             { key: "batchNo", label: "Batch number", showWhen: { key: "isPerishable", truthy: true } },
-            { key: "manufactureDate", label: "Manufacture date", type: "date" as any, showWhen: { key: "isPerishable", truthy: true } },
-            { key: "expiryDate", label: "Expiry date", type: "date" as any, showWhen: { key: "isPerishable", truthy: true } },
-            { key: "description", label: "Description", type: "textarea", span: "full" },
-            { key: "status", label: "Status", type: "select", hideOnCreate: true, options: [{ label: "Active", value: "ACTIVE" }, { label: "Archived", value: "ARCHIVED" }] }
+            { key: "manufactureDate", label: t("Manufacture date"), type: "date" as any, showWhen: { key: "isPerishable", truthy: true } },
+            { key: "expiryDate", label: t("Expiry date"), type: "date" as any, showWhen: { key: "isPerishable", truthy: true } },
+            { key: "description", label: t("Description"), type: "textarea", span: "full" },
+            { key: "status", label: t("Status"), type: "select", hideOnCreate: true, options: [{ label: t("Active"), value: "ACTIVE" }, { label: t("Archived"), value: "ARCHIVED" }] }
           ]}
           columns={[
-            { key: "name", label: "Product" },
+            { key: "name", label: t("Product") },
             { key: "sku", label: "SKU" },
-            { key: "categoryName", label: "Category" },
+            { key: "categoryName", label: t("Category") },
             { key: "supplierName", label: "Supplier" },
-            { key: "retailLocation", label: "Location" },
+            { key: "retailLocation", label: t("Location") },
             { key: "stockDisplay", label: "Stock" },
-            { key: "costDisplay", label: "Cost" },
-            { key: "saleDisplay", label: "Sale" },
-            { key: "status", label: "Status" }
+            { key: "costDisplay", label: t("Cost") },
+            { key: "saleDisplay", label: t("Sale") },
+            { key: "status", label: t("Status") }
           ]}
           canCreate={can(user?.role, "products", "create")}
           canUpdate={can(user?.role, "products", "update")}
           canDelete={can(user?.role, "products", "delete")}
-          createLabel="Add product"
-          deleteLabel="Archive"
-          deleteVerb="Archive"
+          createLabel={t("Add product")}
+          deleteLabel={t("Archive")}
+          deleteVerb={t("Archive")}
         />
       </div>
     </>

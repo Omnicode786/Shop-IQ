@@ -1,4 +1,5 @@
 "use client";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
 
 import { useState } from "react";
 import { Download } from "lucide-react";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 
 export function ReportExportButton() {
+  const { t } = useDisplayLanguage();
   const [loading, setLoading] = useState(false);
 
   async function exportReport() {
@@ -14,7 +16,7 @@ export function ReportExportButton() {
       const response = await fetch("/api/reports/export", { cache: "no-store" });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Unable to export report.");
+        throw new Error(data.error || t("Unable to export report."));
       }
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
@@ -25,9 +27,9 @@ export function ReportExportButton() {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      toast.success("General PDF report exported successfully.");
+      toast.success(t("General PDF report exported successfully."));
     } catch (error: any) {
-      toast.error(error?.message || "Unable to export report.");
+      toast.error(error?.message || t("Unable to export report."));
     } finally {
       setLoading(false);
     }
@@ -36,7 +38,7 @@ export function ReportExportButton() {
   return (
     <Button type="button" className="w-full" onClick={exportReport} disabled={loading}>
       <Download className="size-4" />
-      {loading ? "Exporting..." : "Export general PDF"}
+      {loading ? t("Exporting...") : t("Export general PDF")}
     </Button>
   );
 }

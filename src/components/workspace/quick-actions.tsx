@@ -1,3 +1,4 @@
+import { Copy } from "@/components/workspace/display-language";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight } from "lucide-react";
@@ -16,7 +17,7 @@ export function QuickActions({ title = "Quick actions", actions }: { title?: str
     <section className="quick-actions" aria-labelledby="quick-actions-title">
       <div className="quick-actions-header">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Shortcuts</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"><Copy text={"Shortcuts"}/></p>
           <h2 id="quick-actions-title" className="mt-1 text-base font-semibold tracking-normal">{title}</h2>
         </div>
       </div>

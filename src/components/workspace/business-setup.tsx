@@ -27,7 +27,7 @@ export function BusinessSetup({current,shop}:{current:BusinessType|null;shop:str
   function option(type:BusinessType) {const c=BUSINESS_CARDS[type];const active=choice===type;
     return <label className={"sq-choice tone-"+c.tone+(active?" chosen":"")} key={type}>
       <input type="radio" name="businessType" value={type} checked={active} onChange={()=>setChoice(type)} disabled={saving}/>
-      <span className="sq-choice-icon"><WorkspaceIcon name={c.icon} size={24}/></span><span><strong>{t(c.label,c.urdu)}</strong><small>{t(c.example,c.label)}</small></span>
+      <span className="sq-choice-icon"><WorkspaceIcon name={c.icon} size={24}/></span><span><strong>{t(c.label,c.urdu)}</strong><small>{t(c.example)}</small></span>
       <span className="sq-radio" aria-hidden="true">{active&&<Check size={13}/>}</span>
     </label>;
   }

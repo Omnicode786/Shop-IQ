@@ -17,15 +17,15 @@ const active = new WeakMap<HTMLElement, () => void>();
 
 export function cancelOriginMotion(el: HTMLElement) { active.get(el)?.(); }
 
-export function animateOrigin(el: HTMLElement, origin: ModalMotionOrigin | null, closing: boolean, done?: () => void) {
+export function animateOrigin(el: HTMLElement, origin: ModalMotionOrigin | null, closing: boolean, done?: () => void, returning = false) {
   cancelOriginMotion(el);
   if (!origin || reducedMotion() || !el.isConnected || !el.getAnimations) { done?.(); return; }
   const box = el.getBoundingClientRect();
   if (!box.width || !box.height) { done?.(); return; }
   const vars = modalMotionStyle(origin, box);
   for (const [key, value] of Object.entries(vars)) el.style.setProperty(key, String(value));
-  const phase = closing ? "out" : "in";
-  el.dataset.originMotion = phase;
+  const phase = closing || returning ? "out" : "in";
+  el.dataset.originMotion = returning ? "return" : phase;
   const animation = el.getAnimations().find(a => "animationName" in a && a.animationName === "modal-origin-"+phase);
   let stopped = false;
   const clear = () => {

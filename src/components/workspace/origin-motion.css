@@ -2,6 +2,7 @@
 [data-origin-motion] { transform-origin: center; will-change: transform, opacity; }
 [data-origin-motion="in"] { animation: modal-origin-in 340ms cubic-bezier(.19,1,.22,1) both !important; }
 [data-origin-motion="out"] { animation: modal-origin-out 230ms cubic-bezier(.34,0,.2,1) both !important; }
+[data-origin-motion="return"] { animation: modal-origin-out 250ms cubic-bezier(.34,0,.2,1) reverse both !important; }
 @media (prefers-reduced-motion: reduce) {
   [data-origin-motion] { animation:none !important; transition:none !important; }
 }

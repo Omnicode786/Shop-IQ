@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { animateOrigin, cancelOriginMotion, closeDetails, toggleDetails, visibleOrigin } from "./origin-motion";
+import { WorkspaceRouteMotion } from "./workspace-route-motion";
 import "./origin-motion.css";
 
 // Unmodified semantic details/summary still works before hydration or with JS disabled.
@@ -23,7 +24,7 @@ export function WorkspaceMotion() {
     document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("click", click); document.removeEventListener("keydown", escape); };
   }, []);
-  return null;
+  return <WorkspaceRouteMotion/>;
 }
 
 export function OriginPanel({ open, source, onClose, children, id }: {

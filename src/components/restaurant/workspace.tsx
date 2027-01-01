@@ -48,6 +48,7 @@ const next: Partial<Record<State, [State, string]>> = {
   READY: ["CLOSED", "Cash received"]
 };
 function Share({ code }: { code: string }) {
+  const {t:ui} = useDisplayLanguage();
   const [url, setUrl] = useState("");
   const [qr, setQr] = useState("");
   const [table, setTable] = useState("");
@@ -67,28 +68,27 @@ function Share({ code }: { code: string }) {
   }, [code, table]);
   return (
     <div className="rk-share">
-      {qr && <Image unoptimized src={qr} width={120} height={120} alt="QR code for this restaurant menu" />}
+      {qr && <Image unoptimized src={qr} width={120} height={120} alt={ui("QR code for this restaurant menu")} />}
       <div>
         <label>
-          Table QR (blank for pickup)
-          <input
-            aria-label="Table for QR code"
+          {ui("Table QR (blank for pickup)")}<input
+            aria-label={ui("Table for QR code")}
             maxLength={24}
             value={table}
-            placeholder="e.g. 4"
+            placeholder={ui("e.g. 4")}
             onChange={(e) => setTable(e.target.value)}
           />
         </label>
-        <strong>{table.trim() ? "Scan at table " + table.trim() : "Scan to order pickup"}</strong>
+        <strong>{table.trim() ? ui("Scan at table ") + table.trim() : ui("Scan to order pickup")}</strong>
         <a href={url} target="_blank" rel="noreferrer">
-          Open customer menu ↗
-        </a>
-        <input aria-label="Share this menu link" readOnly value={url} onFocus={(e) => e.target.select()} />
+          {ui("Open customer menu ↗")}</a>
+        <input aria-label={ui("Share this menu link")} readOnly value={url} onFocus={(e) => e.target.select()} />
       </div>
     </div>
   );
 }
 export default function Restaurant({ role }: { role: "admin" | "staff" }) {
+  const {t:ui} = useDisplayLanguage();
   const { word } = useDiningWords();
   const { t: local } = useDisplayLanguage();
   const { ask, confirmation } = useOriginConfirm();
@@ -214,7 +214,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
         <header>
           <div>
             <strong>
-              {t.tableLabel ? "Table " + t.tableLabel : t.kind === "DIRECT" ? "Online pickup" : "Takeaway"}
+              {t.tableLabel ? ui("Table ") + t.tableLabel : t.kind === "DIRECT" ? ui("Online pickup") : ui("Takeaway")}
             </strong>
             <small>
               #{t.id.slice(-7).toUpperCase()} ·{" "}
@@ -275,18 +275,18 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
     );
   }
   return (
-    <section className="rk" aria-label="Restaurant counter workspace">
+    <section className="rk" aria-label={ui("Restaurant counter workspace")}>
       {confirmation}
       <header className="rk-head">
         <span className="rk-mark">
           <Utensils />
         </span>
         <div>
-          <small>SHOP-IQ / RESTAURANT</small>
+          <small>{ui("SHOP-IQ / RESTAURANT")}</small>
           <h1>{word("Restaurant counter")}</h1>
         </div>
       </header>
-      <nav className="rk-tabs" aria-label="Restaurant workspace">
+      <nav className="rk-tabs" aria-label={ui("Restaurant workspace")}>
         {(
           [
             ["orders", "New order", ClipboardList],
@@ -306,15 +306,15 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
       </nav>
       {error && (
         <div className="rk-alert" role="alert">
-          {error}
+          {ui(error)}
         </div>
       )}
       {notice && (
         <p role="status" className="rk-ok">
-          {notice}
+          {ui(notice)}
         </p>
       )}
-      {!data && !error && <p>Opening counter…</p>}
+      {!data && !error && <p>{ui("Opening counter…")}</p>}
       {data && section === "orders" && (
         <section className="rk-panel surface-card">
           <header>
@@ -331,8 +331,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             </label>
             {kind === "DINE_IN" && (
               <label>
-                Table
-                <input maxLength={24} placeholder="e.g. 4" value={table} onChange={(e) => setTable(e.target.value)} />
+                {ui("Table")}<input maxLength={24} placeholder={ui("e.g. 4")} value={table} onChange={(e) => setTable(e.target.value)} />
               </label>
             )}
           </div>
@@ -340,9 +339,8 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           <details>
             <summary>{word("Customer & loyalty")}</summary>
             <label>
-              Customer
-              <select value={customer} onChange={(e) => setCustomer(e.target.value)}>
-                <option value="">Walk in</option>
+              {ui("Customer")}<select value={customer} onChange={(e) => setCustomer(e.target.value)}>
+                <option value="">{ui("Walk in")}</option>
                 {data.customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -350,7 +348,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                 ))}
               </select>
             </label>
-            <small>Link a customer to their receipt. Opted-in customers can earn visit stamps.</small>
+            <small>{ui("Link a customer to their receipt. Opted-in customers can earn visit stamps.")}</small>
           </details>
           <Reservations bookings={data.bookings} busy={busy} send={send} />
           <button
@@ -371,8 +369,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                   setError("");
                 })}
             >
-              I checked the kitchen board
-            </button>
+              {ui("I checked the kitchen board")}</button>
           )}
         </section>
       )}
@@ -381,8 +378,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           <header>
             <h2>{word("Kitchen board")}</h2>
             <small>
-              <Clock size={14} /> Refreshes every 10 seconds
-            </small>
+              <Clock size={14} /> {ui("Refreshes every 10 seconds")}</small>
           </header>
           {data.tickets.length ? (
             <div className="rk-grid">{data.tickets.map(card)}</div>
@@ -394,7 +390,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             </div>
           )}
           <details>
-            <summary>Recently settled ({data.recent.length})</summary>
+            <summary>{ui("Recently settled (")}{data.recent.length})</summary>
             <div className="rk-grid">{data.recent.map(card)}</div>
           </details>
         </section>
@@ -402,8 +398,8 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
       {data && section === "menu" && (
         <section className="rk-panel surface-card">
           <header>
-            <h2>Menu</h2>
-            <small>{data.menu.filter((d) => d.active).length} dishes available</small>
+            <h2>{ui("Menu")}</h2>
+            <small>{data.menu.filter((d) => d.active).length} {ui("dishes available")}</small>
           </header>
           {data.manager && (
             <details ref={dishEditor}>
@@ -412,8 +408,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
               </summary>
               <div className="rk-fields">
                 <label>
-                  Dish name
-                  <input
+                  {ui("Dish name")}<input
                     maxLength={80}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -421,8 +416,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                   />
                 </label>
                 <label>
-                  Price · Rs
-                  <input
+                  {ui("Price · Rs")}<input
                     type="number"
                     min=".01"
                     max="100000"
@@ -434,10 +428,10 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
               </div>
               <details>
                 <summary>{word("Ingredients per serving")}</summary>
-                <small>Use your stock unit, e.g. grams for rice. Stock reduces when cooking starts.</small>
+                <small>{ui("Use your stock unit, e.g. grams for rice. Stock reduces when cooking starts.")}</small>
                 <div className="rk-fields">
-                  <select aria-label="Ingredient" value={ingredient} onChange={(e) => setIngredient(e.target.value)}>
-                    <option value="">Choose ingredient</option>
+                  <select aria-label={ui("Ingredient")} value={ingredient} onChange={(e) => setIngredient(e.target.value)}>
+                    <option value="">{ui("Choose ingredient")}</option>
                     {data.ingredients
                       .filter((i) => !recipe.some((r) => r.productId === i.id))
                       .map((i) => (
@@ -447,7 +441,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                       ))}
                   </select>
                   <input
-                    aria-label="Units per serving"
+                    aria-label={ui("Units per serving")}
                     type="number"
                     min="1"
                     max="100000"
@@ -464,27 +458,25 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                       setUnits("1");
                     }}
                   >
-                    Add ingredient
-                  </button>
+                    {ui("Add ingredient")}</button>
                 </div>
                 {recipe.map((r) => (
                   <button key={r.productId} onClick={() => setRecipe(recipe.filter((x) => x !== r))}>
-                    {data.ingredients.find((i) => i.id === r.productId)?.name} × {r.units} · remove
-                  </button>
+                    {data.ingredients.find((i) => i.id === r.productId)?.name} × {r.units} {ui("· remove")}</button>
                 ))}
               </details>
               <details>
                 <summary>{word("Optional add-ons")}</summary>
                 <div className="rk-fields">
                   <input
-                    aria-label="Option name"
-                    placeholder="Extra chutney"
+                    aria-label={ui("Option name")}
+                    placeholder={ui("Extra chutney")}
                     value={opt}
                     maxLength={30}
                     onChange={(e) => setOpt(e.target.value)}
                   />
                   <input
-                    aria-label="Additional price in rupees"
+                    aria-label={ui("Additional price in rupees")}
                     type="number"
                     min="0"
                     step=".01"
@@ -506,18 +498,15 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                       setCost("");
                     }}
                   >
-                    Add option
-                  </button>
+                    {ui("Add option")}</button>
                 </div>
                 {mods.map((m) => (
                   <button key={m.name} onClick={() => setMods(mods.filter((x) => x !== m))}>
-                    {m.name} · remove
-                  </button>
+                    {m.name} {ui("· remove")}</button>
                 ))}
               </details>
               <button className="rk-main" disabled={busy || !name.trim() || !(+price > 0)} onClick={menuForm}>
-                Save dish
-              </button>
+                {ui("Save dish")}</button>
               {edit && (
                 <button
                   onClick={() => {
@@ -529,8 +518,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                     setMods([]);
                   }}
                 >
-                  Cancel edit
-                </button>
+                  {ui("Cancel edit")}</button>
               )}
             </details>
           )}
@@ -555,8 +543,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                       }
                     }}
                   >
-                    Edit
-                  </button>
+                    {ui("Edit")}</button>
                 )}
                 {data.manager && (
                   <button
@@ -568,7 +555,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                       )
                     }
                   >
-                    {d.active ? "Pause" : "Make available"}
+                    {d.active ? ui("Pause") : ui("Make available")}
                   </button>
                 )}
               </div>
@@ -577,12 +564,9 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
           {data.manager && (
             <details>
               <summary>
-                <Share2 size={16} /> Table & pickup QR
-              </summary>
+                <Share2 size={16} /> {ui("Table & pickup QR")}</summary>
               <p className="rk-note">
-                Customers request pickup or order from a table. Your team verifies each request. Payment is collected at
-                the counter.
-              </p>
+                {ui("Customers request pickup or order from a table. Your team verifies each request. Payment is collected at the counter.")}</p>
               {data.profile?.directOpen && <Share code={data.profile.publicCode} />}
               <button
                 disabled={busy}
@@ -593,7 +577,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                   )
                 }
               >
-                {data.profile?.directOpen ? "Close pickup link" : "Open pickup link"}
+                {data.profile?.directOpen ? ui("Close pickup link") : ui("Open pickup link")}
               </button>
             </details>
           )}

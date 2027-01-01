@@ -42,9 +42,9 @@ try{
  await page.getByRole("region",{name:"All workspace tools"}).getByRole("link",{name:"Business type"}).click();await page.waitForURL("**/admin/setup");
  await page.locator('input[value="KIRYANA"]:enabled').waitFor({state:"attached"});await page.getByText("Kiryana store",{exact:true}).click();await page.getByRole("button",{name:"Open my workspace"}).click();
  await page.waitForURL("**/admin/dashboard");await text("Make a sale");await text("Payments");console.log("Switched shop to Kiryana");
- await page.getByRole("button",{name:/Navigation language: English/}).click();await text("Bill banayein");
+ await page.getByRole("button",{name:/Display language: English/}).click();await text("Bill banayein");
  await page.reload({waitUntil:"domcontentloaded"});await text("Bill banayein");await width();await shot("04-mobile-kiryana-urdu");
- await page.getByRole("button",{name:/Navigation ki zaban/}).click();
+ await page.getByRole("button",{name:/Zaban: Roman Urdu/}).click();
  await page.getByRole("main").getByRole("link",{name:/Stock Find a product/}).click();await page.waitForURL("**/admin/products");
  await page.getByRole("button",{name:"Add product",exact:true}).click();await page.getByRole("dialog").waitFor();
  assert.equal(await page.getByRole("dialog").locator("input[name=barcode]").count(),0);

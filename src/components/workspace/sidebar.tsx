@@ -10,6 +10,7 @@ import { Logo } from "@/components/logo";
 import { WorkspaceIcon } from "./workspace-icons";
 
 export function WorkspaceNav({ items, root }: { items: Destination[]; root: string; name: string }) {
+  const {t:ui} = useDisplayLanguage();
   const { t } = useDisplayLanguage();
   const path = usePathname(),params = useSearchParams();
   const view = params.get("view") || (path.endsWith("/restaurant") ? "orders" : path.endsWith("/warehouse") ? "receive" : "");
@@ -38,14 +39,14 @@ export function WorkspaceNav({ items, root }: { items: Destination[]; root: stri
   return <>
     <aside className="sq-rail nav-surface">
       <div className="sq-brand-slot"><Logo href={root+"dashboard"} compact /></div>
-      <nav aria-label="Workspace"><div className="sq-nav-group">{primary.map(item=>row(item))}</div>
+      <nav aria-label={ui("Workspace")}><div className="sq-nav-group">{primary.map(item=>row(item))}</div>
         <details ref={desktop}><summary className="sq-more">{t("All tools","Saare tools")}<ChevronDown size={15}/></summary>
           <div className="sq-nav-group sq-more-list">{other.map(item=>row(item))}</div></details>
       </nav>
     </aside>
-    <nav className="sq-tabs" aria-label="Quick navigation">{primary.slice(0,3).map(item=>row(item,true))}
+    <nav className="sq-tabs" aria-label={ui("Quick navigation")}>{primary.slice(0,3).map(item=>row(item,true))}
       <details ref={mobile} className="sq-mobile-more"><summary role="button" className="sq-nav-row sq-tab"><Ellipsis size={20}/><span>{t("More","Aur")}</span></summary>
-        <section className="sq-mobile-panel" role="region" aria-label="All workspace tools"><h2>{t("All tools","Saare tools")}</h2>{items.map(item=>row(item,false,true))}</section>
+        <section className="sq-mobile-panel" role="region" aria-label={ui("All workspace tools")}><h2>{t("All tools","Saare tools")}</h2>{items.map(item=>row(item,false,true))}</section>
       </details>
     </nav>
   </>;

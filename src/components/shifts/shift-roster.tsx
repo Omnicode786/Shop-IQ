@@ -25,6 +25,7 @@ function onDay(row: Row, day: string) {
 }
 
 export function ShiftRoster() {
+  const {t:ui} = useDisplayLanguage();
   const { t } = useDisplayLanguage();
   const [day, setDay] = useState(() => localDay(new Date()));
   const days = useMemo(() => weekDays(day), [day]);
@@ -113,22 +114,22 @@ export function ShiftRoster() {
     </div>
     <div className="roster-week surface-card">
       <div className="roster-switch">
-        <button type="button" aria-label="Previous week" onClick={() => move(addDay(first,-7))} disabled={saving}><ChevronLeft size={20}/></button>
+        <button type="button" aria-label={ui("Previous week")} onClick={() => move(addDay(first,-7))} disabled={saving}><ChevronLeft size={20}/></button>
         <div><b>{displayDay(first,"short")} – {displayDay(days[6],"short")}</b><button type="button" className="roster-today" onClick={() => move(today)} disabled={saving}>{t("Today","Aaj")}</button></div>
-        <button type="button" aria-label="Next week" onClick={() => move(addDay(first,7))} disabled={saving}><ChevronRight size={20}/></button>
+        <button type="button" aria-label={ui("Next week")} onClick={() => move(addDay(first,7))} disabled={saving}><ChevronRight size={20}/></button>
       </div>
-      <div className="roster-days" aria-label="Select day">
+      <div className="roster-days" aria-label={ui("Select day")}>
         {days.map(d => <button key={d} type="button" data-day={d} aria-label={displayDay(d)} aria-pressed={day===d} disabled={saving} onClick={() => move(d)}>
           <span>{weekday(d)}</span><strong>{dayNumber(d)}</strong><span className="roster-count">{model ? count(d) : "–"}</span></button>)}
       </div>
     </div>
 
-    {notice && <p className="roster-ok" role="status"><Check size={18}/>{notice}</p>}
-    {problem && <p className="roster-error" role="alert">{problem}</p>}
+    {notice && <p className="roster-ok" role="status"><Check size={18}/>{ui(notice)}</p>}
+    {problem && <p className="roster-error" role="alert">{ui(problem)}</p>}
 
     {model && <OriginPanel id="shift-editor" source={editSource} open={edit} onClose={() => {if(!saving)setEdit(false);}}><form className="roster-form surface-card" onSubmit={add}>
-      <div className="roster-form-header"><h2>{displayDay(day)}</h2><button type="button" aria-label="Close editor" onClick={() => setEdit(false)} disabled={saving}><X size={20}/></button></div>
-      {manager && <div className="roster-kind" aria-label="Entry type">
+      <div className="roster-form-header"><h2>{displayDay(day)}</h2><button type="button" aria-label={ui("Close editor")} onClick={() => setEdit(false)} disabled={saving}><X size={20}/></button></div>
+      {manager && <div className="roster-kind" aria-label={ui("Entry type")}>
         <button type="button" aria-pressed={kind==="SHIFT"} onClick={() => {setKind("SHIFT");setWholeDay(false);}} disabled={saving}><Clock size={17}/>{t("Shift","Shift")}</button>
         <button type="button" aria-pressed={kind==="UNAVAILABLE"} onClick={() => {setKind("UNAVAILABLE");setWholeDay(true);setOvernight(false);}} disabled={saving}><CircleOff size={17}/>{t("Unavailable","Chhutti")}</button>
       </div>}
@@ -153,9 +154,9 @@ export function ShiftRoster() {
       {rows.length===0 ? <div className="roster-empty"><CalendarDays size={29} aria-hidden="true"/><strong>{t("Nothing scheduled","Koi shift nahi")}</strong><span>{manager ? t("Add a shift or unavailable time.","Shift ya chutti ka waqt add karein.") : t("Your manager adds shifts here.","Manager yahan shifts add karega.")}</span></div> :
         <div className="roster-list">{rows.map(r=><article key={r.id} className="roster-row" data-kind={r.kind}>
           <div className="roster-glyph">{r.kind==="SHIFT" ? <Clock size={21} aria-hidden="true"/> : <CircleOff size={21} aria-hidden="true"/>}</div>
-          <div className="roster-row-body"><h3>{manager ? r.name : t("You","Aap")}{!r.active&&<span className="roster-inactive">Inactive</span>}</h3>
+          <div className="roster-row-body"><h3>{manager ? r.name : t("You","Aap")}{!r.active&&<span className="roster-inactive">{ui("Inactive")}</span>}</h3>
             <strong>{intervalText(r.startsAt,r.endsAt)}</strong><p>{r.kind==="UNAVAILABLE"?t("Unavailable","Chhutti"):r.label||t("Shift","Shift")}{localDay(new Date(r.startsAt))!==day&&t(" · From previous day"," · Pichlay din se")}</p></div>
-          {r.canCancel&&<div className="roster-remove">{remove===r.id?<><button type="button" onClick={()=>send({action:"cancel",id:r.id},"Entry removed.")} disabled={saving} className="roster-danger">{t("Confirm remove","Hata dein")}</button><button type="button" onClick={()=>setRemove("")} disabled={saving}>{t("Keep","Rehne dein")}</button></>:<button type="button" className="roster-outlined" onClick={()=>setRemove(r.id)} disabled={saving} aria-label={"Remove "+r.name+" "+intervalText(r.startsAt,r.endsAt)}>{t("Remove","Hatayein")}</button>}</div>}
+          {r.canCancel&&<div className="roster-remove">{remove===r.id?<><button type="button" onClick={()=>send({action:"cancel",id:r.id},"Entry removed.")} disabled={saving} className="roster-danger">{t("Confirm remove","Hata dein")}</button><button type="button" onClick={()=>setRemove("")} disabled={saving}>{t("Keep","Rehne dein")}</button></>:<button type="button" className="roster-outlined" onClick={()=>setRemove(r.id)} disabled={saving} aria-label={ui("Remove ")+r.name+" "+intervalText(r.startsAt,r.endsAt)}>{t("Remove","Hatayein")}</button>}</div>}
         </article>)}</div>}
     </>}
   </section>;

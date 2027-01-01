@@ -1,4 +1,5 @@
 "use client";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
 
 import { useId, useState } from "react";
 import {
@@ -251,6 +252,7 @@ export function DonutBreakdownCard({
   badge?: string;
   format?: ValueFormat;
 }) {
+  const { t } = useDisplayLanguage();
   const [activeName, setActiveName] = useState<string | null>(null);
   const baseData = normalizeSegments(data);
   const total = baseData.reduce((sum, item) => sum + Number(item.value || 0), 0);
@@ -327,7 +329,7 @@ export function DonutBreakdownCard({
               <div className="analytics-donut-hover-card">
                 <span className="analytics-legend-dot" style={{ ["--dot" as string]: activeSegment.fill }}>{activeSegment.name}</span>
                 <strong>{formatValue(activeSegment.value, format)}</strong>
-                <em>{formatPercentLabel(activeSegment.percentValue, activeSegment.value)} of total</em>
+                <em>{formatPercentLabel(activeSegment.percentValue, activeSegment.value)} {t("of total")}</em>
               </div>
             ) : null}
           </div>
@@ -383,6 +385,7 @@ export function RingScoreCard({
   label: string;
   badge?: string;
 }) {
+  const { t } = useDisplayLanguage();
   const clamped = Math.max(0, Math.min(100, score));
   const cleanValue = cleanText(value) || `${clamped}%`;
   const cleanLabel = cleanText(label) || "Score";
@@ -400,7 +403,7 @@ export function RingScoreCard({
         <div className="flex flex-col gap-3">
           {[clamped, Math.max(8, 100 - clamped), Math.max(12, Math.round(clamped * 0.62))].map((item, index) => (
             <div key={`${item}-${index}`} className="analytics-mini-rail">
-              <span>{index === 0 ? "Healthy" : index === 1 ? "Attention" : "Velocity"}</span>
+              <span>{index === 0 ? t("Healthy") : index === 1 ? t("Attention") : t("Velocity")}</span>
               <div><i style={{ width: `${Math.min(100, item)}%` }} /></div>
               <strong>{Math.min(100, item)}%</strong>
             </div>

@@ -1,6 +1,6 @@
 "use client";
+import {useDisplayLanguage} from "@/components/workspace/display-language";
 import { useDiningWords } from "./words";
-import { DisplayLanguage } from "@/components/workspace/display-language";
 import { useEffect, useRef, useState } from "react";
 import { ShoppingBag, CheckCircle } from "lucide-react";
 import { Cart, describe, type Dish, type Row } from "./cart";
@@ -8,12 +8,11 @@ import { formatRs } from "@/lib/restaurant/menu";
 import "./workspace.css";
 export default function Page(props: { code: string; table: string }) {
   return (
-    <DisplayLanguage>
-      <Pickup {...props} />
-    </DisplayLanguage>
+    <Pickup {...props} />
   );
 }
 function Pickup({ code, table }: { code: string; table: string }) {
+  const {t:ui} = useDisplayLanguage();
   const { word, toggle, language } = useDiningWords();
   const api = "/api/restaurant/order/" + encodeURIComponent(code);
   const [menu, setMenu] = useState<Dish[]>();
@@ -109,52 +108,50 @@ function Pickup({ code, table }: { code: string; table: string }) {
           <ShoppingBag />
         </span>
         <div>
-          <small>{table ? "TABLE " + table : "DIRECT PICKUP"}</small>
-          <h1>{shop || "Pickup menu"}</h1>
+          <small>{table ? ui("TABLE ") + table : ui("DIRECT PICKUP")}</small>
+          <h1>{shop || ui("Pickup menu")}</h1>
         </div>
-        <button type="button" onClick={toggle} aria-label="Change display language">
+        <button type="button" onClick={toggle} aria-label={ui("Change display language")}>
           {language === "en" ? "Roman Urdu" : "English"}
         </button>
       </header>
       {error && (
         <p className="rk-alert" role="alert">
-          {error}
+          {ui(error)}
         </p>
       )}
       {saved ? (
         <div className="rk-panel surface-card">
           <CheckCircle />
-          <h2>Request #{saved.reference}</h2>
+          <h2>{ui("Request #")}{saved.reference}</h2>
           <p>
             {saved.state === "DECLINED"
-              ? "This request was declined."
+              ? ui("This request was declined.")
               : saved.state === "REQUESTED"
                 ? table
-                  ? "Ask staff to confirm your table request."
-                  : "Ask the counter to confirm your pickup."
-                : "Your request has been processed."}
+                  ? ui("Ask staff to confirm your table request.")
+                  : ui("Ask the counter to confirm your pickup.")
+                : ui("Your request has been processed.")}
           </p>
-          <p>{formatRs(saved.totalPaisa)} · Pay the restaurant in person</p>
+          <p>{formatRs(saved.totalPaisa)} {ui("· Pay the restaurant in person")}</p>
         </div>
       ) : menu ? (
         <div className="rk-panel surface-card">
           <p className="rk-note">
             {table
-              ? "Ordering for table " + table + ". Staff will confirm your table before preparation."
-              : "Choose your dishes. The restaurant confirms pickup at the counter."}{" "}
-            No payment is taken here.
-          </p>
+              ? ui("Ordering for table ") + table + ui(". Staff will confirm your table before preparation.")
+              : ui("Choose your dishes. The restaurant confirms pickup at the counter.")}{" "}
+            {ui("No payment is taken here.")}</p>
           <fieldset disabled={busy || !!attempt}>
             <Cart rows={cart} onChange={setCart} menu={menu} />
           </fieldset>
           {attempt && !busy && (
             <p className="rk-note">
-              An order might already have arrived. Retry the same request to avoid ordering twice.
-            </p>
+              {ui("An order might already have arrived. Retry the same request to avoid ordering twice.")}</p>
           )}
           <button className="rk-main" disabled={busy || !cart.length} onClick={send}>
             {busy
-              ? "Sending…"
+              ? ui("Sending…")
               : attempt
                 ? word("Check my request")
                 : table
@@ -163,7 +160,7 @@ function Pickup({ code, table }: { code: string; table: string }) {
           </button>
         </div>
       ) : !error ? (
-        <p>Loading menu…</p>
+        <p>{ui("Loading menu…")}</p>
       ) : null}
     </main>
   );

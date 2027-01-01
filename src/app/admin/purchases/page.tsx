@@ -1,3 +1,4 @@
+import { getServerCopy } from "@/lib/i18n/server";
 import { PurchaseDelivery } from "@/components/warehouse/purchase-delivery";
 import { WorkSummary } from "@/components/workspace/work-summary";
 import { Truck } from "lucide-react";
@@ -18,6 +19,7 @@ function money(value: any) {
 }
 
 export default async function Purchases({ searchParams: pendingParams }: { searchParams?: Promise<TableSearchParams> }) {
+  const t = await getServerCopy();
   const searchParams = await pendingParams;
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
@@ -70,43 +72,43 @@ export default async function Purchases({ searchParams: pendingParams }: { searc
 
   return (
     <>
-      <SectionHeader title="Purchases" description="Record stock bought from a supplier." />
+      <SectionHeader title={t("Purchases")} description={t("Record stock bought from a supplier.")} />
       <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
-          eyebrow="Purchases"
-          title="Stock intake control"
-          description="Create purchase records, receive product quantities and keep supplier payables tied to real inventory movement."
+          eyebrow={t("Purchases")}
+          title={t("Stock intake control")}
+          description={t("Create purchase records, receive product quantities and keep supplier payables tied to real inventory movement.")}
           icon={Truck}
-          badge="Receiving desk"
+          badge={t("Receiving desk")}
           stats={[
-            { label: "Purchases", value: purchaseCount },
-            { label: "Order value", value: money(total) },
+            { label: t("Purchases"), value: purchaseCount },
+            { label: t("Order value"), value: money(total) },
             { label: "Suppliers", value: suppliers.length }
           ]}
         />
         <ModuleInsightPanel
-          title="Receiving signals"
-          description="Purchases remain searchable by supplier, status, due amount and stock intake record."
+          title={t("Receiving signals")}
+          description={t("Purchases remain searchable by supplier, status, due amount and stock intake record.")}
           icon={Truck}
           insights={[
-            { label: "Purchase records", value: purchaseCount },
-            { label: "Open due", value: money(due) },
-            { label: "Products available", value: products.length }
+            { label: t("Purchase records"), value: purchaseCount },
+            { label: t("Open due"), value: money(due) },
+            { label: t("Products available"), value: products.length }
           ]}
         />
       </div>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        <MetricCard icon={Truck} title="Purchases" value={purchaseCount} />
-        <MetricCard icon={Truck} title="Order value" value={money(total)} tone="violet" />
-        <MetricCard icon={Truck} title="Open payable" value={money(due)} tone="rose" />
+        <MetricCard icon={Truck} title={t("Purchases")} value={purchaseCount} />
+        <MetricCard icon={Truck} title={t("Order value")} value={money(total)} tone="violet" />
+        <MetricCard icon={Truck} title={t("Open payable")} value={money(due)} tone="rose" />
       </div>
       </WorkSummary>
       {canCreatePurchase && <PurchaseDelivery />}
       <div className="mt-6">
         <CrudManager
-          title="Purchases"
-          description="Place an order or record a delivery. For a part delivery, choose Receive an existing order and enter the actual quantities."
+          title={t("Purchases")}
+          description={t("Place an order or record a delivery. For a part delivery, choose Receive an existing order and enter the actual quantities.")}
           endpoint="/api/purchases"
           rows={purchases}
           pagination={paginationMeta(table, purchasesTotal)}
@@ -117,28 +119,28 @@ export default async function Purchases({ searchParams: pendingParams }: { searc
             facetLabel: "Supplier",
             facetOptions: suppliers.map((supplier: any) => supplier.name),
             dateKey: "purchaseDate",
-            dateLabel: "Purchase date"
+            dateLabel: t("Purchase date")
           }}
           submitShape="purchase"
           fields={[
-            { key: "purchaseNo", label: "Purchase number" },
+            { key: "purchaseNo", label: t("Purchase number") },
             { key: "supplierId", label: "Supplier", type: "select", required: true, options: suppliers.map((supplier: any) => ({ label: supplier.name, value: supplier.id })) },
-            { key: "productId", label: "Product", type: "select", required: true, hideOnEdit: true, options: products.map((product: any) => ({ label: product.name, value: product.id })) },
-            { key: "quantity", label: "Quantity", type: "number", required: true, hideOnEdit: true },
-            { key: "unitCost", label: "Unit cost", type: "number", hideOnEdit: true },
-            { key: "paidAmount", label: "Paid amount", type: "number" },
-            { key: "total", label: "Total", type: "number", hideOnCreate: true },
-            { key: "status", label: "Status", type: "select", hideOnCreate: true, options: [{ label: "Ordered", value: "ORDERED" }, { label: "Received", value: "RECEIVED" }, { label: "Partial", value: "PARTIAL" }, { label: "Cancelled", value: "CANCELLED" }] },
+            { key: "productId", label: t("Product"), type: "select", required: true, hideOnEdit: true, options: products.map((product: any) => ({ label: product.name, value: product.id })) },
+            { key: "quantity", label: t("Quantity"), type: "number", required: true, hideOnEdit: true },
+            { key: "unitCost", label: t("Unit cost"), type: "number", hideOnEdit: true },
+            { key: "paidAmount", label: t("Paid amount"), type: "number" },
+            { key: "total", label: t("Total"), type: "number", hideOnCreate: true },
+            { key: "status", label: t("Status"), type: "select", hideOnCreate: true, options: [{ label: t("Ordered"), value: "ORDERED" }, { label: t("Received"), value: "RECEIVED" }, { label: t("Partial"), value: "PARTIAL" }, { label: t("Cancelled"), value: "CANCELLED" }] },
             { key: "notes", label: "Notes", type: "textarea", span: "full" }
           ]}
           columns={[
-            { key: "purchaseNo", label: "Purchase" },
+            { key: "purchaseNo", label: t("Purchase") },
             { key: "supplierName", label: "Supplier" },
-            { key: "purchaseDateDisplay", label: "Date" },
+            { key: "purchaseDateDisplay", label: t("Date") },
             { key: "itemCount", label: "Items" },
-            { key: "totalDisplay", label: "Total" },
-            { key: "dueDisplay", label: "Due" },
-            { key: "status", label: "Status" }
+            { key: "totalDisplay", label: t("Total") },
+            { key: "dueDisplay", label: t("Due") },
+            { key: "status", label: t("Status") }
           ]}
           canCreate={canCreatePurchase}
           createAction={
@@ -149,9 +151,9 @@ export default async function Purchases({ searchParams: pendingParams }: { searc
           }
           canUpdate={can(user?.role, "purchases", "update")}
           canDelete={can(user?.role, "purchases", "delete")}
-          createLabel="Create purchase"
-          deleteLabel="Cancel"
-          deleteVerb="Cancel"
+          createLabel={t("Create purchase")}
+          deleteLabel={t("Cancel")}
+          deleteVerb={t("Cancel")}
         />
       </div>
     </>

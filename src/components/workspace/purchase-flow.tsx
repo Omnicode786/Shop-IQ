@@ -1,4 +1,6 @@
 "use client";
+import { useDisplayLanguage } from "@/components/workspace/display-language";
+import { formatLegacyCopy } from "@/lib/i18n/legacy-format";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -32,6 +34,7 @@ function money(value: number) {
 const MODAL_EXIT_MS = 380;
 
 export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: SupplierOption[]; products: ProductOption[]; canCreate: boolean }) {
+  const { t } = useDisplayLanguage();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -166,24 +169,24 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
     event.preventDefault();
     if (!canCreate) return;
     if (!form.productId) {
-      stopWithMessage("Choose a product before receiving stock.");
+      stopWithMessage(t("Choose a product before receiving stock."));
       return;
     }
     if (unitCost <= 0) {
-      stopWithMessage("Enter a valid unit cost greater than zero.");
+      stopWithMessage(t("Enter a valid unit cost greater than zero."));
       return;
     }
     if (createSupplier && !form.supplierName.trim()) {
-      stopWithMessage("Enter the new supplier name or switch back to selecting a supplier.");
+      stopWithMessage(t("Enter the new supplier name or switch back to selecting a supplier."));
       return;
     }
     if (!createSupplier && !form.supplierId) {
-      stopWithMessage("Choose or create a supplier before receiving stock.");
+      stopWithMessage(t("Choose or create a supplier before receiving stock."));
       return;
     }
 
-    if(delivery==="PARTIAL"&&(!Number.isInteger(Number(arrived))||Number(arrived)<=0||Number(arrived)>=quantity)){stopWithMessage("Enter the units actually delivered, between zero and the ordered quantity. For all units choose Received.");return;}
-    if(delivery!=="ORDERED"&&Number(form.paidAmount)>accrued){stopWithMessage("Paid amount cannot exceed the value of goods received.");return;}
+    if(delivery==="PARTIAL"&&(!Number.isInteger(Number(arrived))||Number(arrived)<=0||Number(arrived)>=quantity)){stopWithMessage(t("Enter the units actually delivered, between zero and the ordered quantity. For all units choose Received."));return;}
+    if(delivery!=="ORDERED"&&Number(form.paidAmount)>accrued){stopWithMessage(t("Paid amount cannot exceed the value of goods received."));return;}
     if(!orderRef.current)orderRef.current="PUR-"+crypto.randomUUID();
     setLoading(true);
     setMessage(null);
@@ -203,10 +206,10 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
           cache: "no-store"
         });
         const supplierData = await supplierResponse.json().catch(() => ({}));
-        if (!supplierResponse.ok) throw new Error(supplierData.error || "Unable to create supplier.");
+        if (!supplierResponse.ok) throw new Error(supplierData.error || t("Unable to create supplier."));
         supplierId = supplierData.supplier?.id;
         if(supplierId){const saved=supplierId;setForm(current=>({...current,supplierId:saved}));setCreateSupplier(false);}
-        toast.success("Supplier created successfully.");
+        toast.success(t("Supplier created successfully."));
       }
 
       const finalQuantity = receiveMode === "pack" ? quantity * (selectedProduct?.packSize || 1) : quantity;
@@ -224,13 +227,13 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
         cache: "no-store"
       });
       const purchaseData = await purchaseResponse.json().catch(() => ({}));
-      if (!purchaseResponse.ok) throw new Error(purchaseData.error || "Unable to create purchase.");
+      if (!purchaseResponse.ok) throw new Error(purchaseData.error || t("Unable to create purchase."));
 
-      toast.success(delivery==="ORDERED"?"Order saved. No stock has arrived yet.":"Goods received and stock updated.");
+      toast.success(delivery==="ORDERED"?t("Order saved. No stock has arrived yet."):t("Goods received and stock updated."));
       close({ force: true, resetAfter: true });
       router.refresh();
     } catch (error: any) {
-      const errorMessage = error?.message || "Purchase flow failed.";
+      const errorMessage = error?.message || t("Purchase flow failed.");
       setMessage(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -243,27 +246,25 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
   return (
     <>
       <Button type="button" onClick={openFlow} className="w-full sm:w-auto">
-        <PackagePlus className="size-4" />
-        Receive stock
-      </Button>
+        <PackagePlus className="size-4" />{t("Receive stock")}</Button>
       {open ? (
         <ModalPortal>
         <div className="crud-modal-layer" data-state={closing ? "closing" : "open"} role="presentation">
-          <button type="button" className="crud-modal-backdrop" data-state={closing ? "closing" : "open"} aria-label="Close purchase flow" onClick={() => close()} />
+          <button type="button" className="crud-modal-backdrop" data-state={closing ? "closing" : "open"} aria-label={t("Close purchase flow")} onClick={() => close()} />
           <div className="crud-modal motion-modal billing-flow-modal" data-state={closing ? "closing" : "open"} style={modalMotionStyle(modalOrigin)} role="dialog" aria-modal="true" aria-labelledby="purchase-flow-title">
             <form onSubmit={submit} noValidate>
               <div className="crud-modal-heading">
                 <div className="min-w-0">
-                  <p id="purchase-flow-title" className="text-lg font-semibold tracking-normal">Purchase or receive stock</p>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">Create the supplier and purchase intake without leaving this page.</p>
+                  <p id="purchase-flow-title" className="text-lg font-semibold tracking-normal">{t("Purchase or receive stock")}</p>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("Create the supplier and purchase intake without leaving this page.")}</p>
                 </div>
-                <Button type="button" variant="outline" size="icon" onClick={() => close()} title="Close purchase flow">
+                <Button type="button" variant="outline" size="icon" onClick={() => close()} title={t("Close purchase flow")}>
                   <X className="size-4" />
                 </Button>
               </div>
               {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
               <div className="crud-modal-body">
-                <label className="crud-field mb-3"><span className="crud-field-label">What happened?</span><select aria-label="What happened?" className="form-select" value={delivery} onChange={e=>setDelivery(e.target.value as typeof delivery)}><option value="RECEIVED">All goods arrived</option><option value="ORDERED">Place order · nothing arrived</option><option value="PARTIAL">Part of the order arrived</option></select></label>
+                <label className="crud-field mb-3"><span className="crud-field-label">{t("What happened?")}</span><select aria-label={t("What happened?")} className="form-select" value={delivery} onChange={e=>setDelivery(e.target.value as typeof delivery)}><option value="RECEIVED">{t("All goods arrived")}</option><option value="ORDERED">{t("Place order · nothing arrived")}</option><option value="PARTIAL">{t("Part of the order arrived")}</option></select></label>
                 <div className="billing-flow-steps">
                   <section className="billing-flow-section">
                     <div className="billing-flow-section-title">
@@ -271,29 +272,29 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
                       <span>Supplier</span>
                     </div>
                     <div className="billing-toggle">
-                      <button type="button" data-active={!createSupplier || undefined} onClick={() => setCreateSupplier(false)}>Select existing</button>
-                      <button type="button" data-active={createSupplier || undefined} onClick={() => setCreateSupplier(true)}>Create new</button>
+                      <button type="button" data-active={!createSupplier || undefined} onClick={() => setCreateSupplier(false)}>{t("Select existing")}</button>
+                      <button type="button" data-active={createSupplier || undefined} onClick={() => setCreateSupplier(true)}>{t("Create new")}</button>
                     </div>
                     {createSupplier ? (
                       <div className="grid gap-3 sm:grid-cols-3">
                         <label className="crud-field sm:col-span-3">
-                          <span className="crud-field-label">Supplier name <i aria-hidden="true">*</i></span>
-                          <Input value={form.supplierName} onChange={(event) => update("supplierName", event.target.value)} placeholder="Supplier name" />
+                          <span className="crud-field-label">{t("Supplier name")} <i aria-hidden="true">*</i></span>
+                          <Input value={form.supplierName} onChange={(event) => update("supplierName", event.target.value)} placeholder={t("Supplier name")} />
                         </label>
                         <label className="crud-field">
                           <span className="crud-field-label">Phone</span>
                           <Input value={form.supplierPhone} onChange={(event) => update("supplierPhone", event.target.value)} inputMode="tel" placeholder="03xx..." />
                         </label>
                         <label className="crud-field sm:col-span-2">
-                          <span className="crud-field-label">Address</span>
-                          <Input value={form.supplierAddress} onChange={(event) => update("supplierAddress", event.target.value)} placeholder="Market / address" />
+                          <span className="crud-field-label">{t("Address")}</span>
+                          <Input value={form.supplierAddress} onChange={(event) => update("supplierAddress", event.target.value)} placeholder={t("Market / address")} />
                         </label>
                       </div>
                     ) : (
                       <label className="crud-field">
                         <span className="crud-field-label">Supplier</span>
                         <select aria-label="Supplier" className="form-select" value={form.supplierId} onChange={(event) => update("supplierId", event.target.value)}>
-                          <option value="">Select supplier</option>
+                          <option value="">{t("Select supplier")}</option>
                           {suppliers.map((supplier) => (
                             <option key={supplier.id} value={supplier.id}>{supplier.name}{supplier.phone ? ` - ${supplier.phone}` : ""}</option>
                           ))}
@@ -305,31 +306,31 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
                   <section className="billing-flow-section">
                     <div className="billing-flow-section-title">
                       <PackagePlus className="size-4" />
-                      <span>Stock intake</span>
+                      <span>{t("Stock intake")}</span>
                     </div>
                     {selectedProduct?.packSize ? (
                       <div className="billing-toggle mb-3">
-                        <button type="button" data-active={receiveMode === "base" || undefined} onClick={() => setReceiveMode("base")}>Base units ({selectedProduct.unit || "pcs"})</button>
-                        <button type="button" data-active={receiveMode === "pack" || undefined} onClick={() => setReceiveMode("pack")}>Packs ({selectedProduct.packUnit || "Box"} of {selectedProduct.packSize})</button>
+                        <button type="button" data-active={receiveMode === "base" || undefined} onClick={() => setReceiveMode("base")}>{t("Base units (")}{selectedProduct.unit || "pcs"})</button>
+                        <button type="button" data-active={receiveMode === "pack" || undefined} onClick={() => setReceiveMode("pack")}>{t("Packs (")}{selectedProduct.packUnit || "Box"} {t("of")} {selectedProduct.packSize})</button>
                       </div>
                     ) : null}
                     <div className="grid gap-3 sm:grid-cols-[1.4fr_0.6fr_0.7fr]">
                       <label className="crud-field">
-                        <span className="crud-field-label">Product <i aria-hidden="true">*</i></span>
-                        <select aria-label="Product" className="form-select" value={form.productId} onChange={(event) => update("productId", event.target.value)}>
-                          <option value="">Choose product</option>
+                        <span className="crud-field-label">{t("Product")} <i aria-hidden="true">*</i></span>
+                        <select aria-label={t("Product")} className="form-select" value={form.productId} onChange={(event) => update("productId", event.target.value)}>
+                          <option value="">{t("Choose product")}</option>
                           {products.map((product) => (
                             <option key={product.id} value={product.id}>{product.name}</option>
                           ))}
                         </select>
                       </label>
                       <label className="crud-field">
-                        <span className="crud-field-label">{delivery==="PARTIAL"?"Ordered quantity":receiveMode === "pack" ? "Packs qty" : "Quantity"}</span>
+                        <span className="crud-field-label">{delivery==="PARTIAL"?t("Ordered quantity"):receiveMode === "pack" ? t("Packs qty") : t("Quantity")}</span>
                         <Input type="number" min={1} value={form.quantity} onChange={(event) => update("quantity", event.target.value)} />
                       </label>
-                      {delivery==="PARTIAL"&&<label className="crud-field"><span className="crud-field-label">Actually arrived ({receiveMode==="pack"?selectedProduct?.packUnit||"packs":selectedProduct?.unit||"units"})</span><Input type="number" min={1} max={quantity-1} value={arrived} onChange={e=>setArrived(e.target.value)}/></label>}
+                      {delivery==="PARTIAL"&&<label className="crud-field"><span className="crud-field-label">{t("Actually arrived (")}{receiveMode==="pack"?selectedProduct?.packUnit||"packs":selectedProduct?.unit||"units"})</span><Input type="number" min={1} max={quantity-1} value={arrived} onChange={e=>setArrived(e.target.value)}/></label>}
                       <label className="crud-field">
-                        <span className="crud-field-label">{receiveMode === "pack" ? "Cost per pack" : "Unit cost"}</span>
+                        <span className="crud-field-label">{receiveMode === "pack" ? t("Cost per pack") : t("Unit cost")}</span>
                         <Input type="number" min={0} value={form.unitCost} onChange={(event) => update("unitCost", event.target.value)} />
                       </label>
                     </div>
@@ -338,29 +339,29 @@ export function PurchaseFlow({ suppliers, products, canCreate }: { suppliers: Su
                   <section className="billing-flow-section">
                     <div className="billing-flow-section-title">
                       <WalletCards className="size-4" />
-                      <span>Payment</span>
+                      <span>{t("Payment")}</span>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-[0.7fr_0.9fr_1.4fr]">
                       <label className="crud-field">
-                        <span className="crud-field-label">Paid amount</span>
+                        <span className="crud-field-label">{t("Paid amount")}</span>
                         <Input type="number" min={0} disabled={delivery==="ORDERED"} value={delivery==="ORDERED"?"0":form.paidAmount} onChange={(event) => update("paidAmount", event.target.value)} />
                       </label>
                       <div className="billing-total-card">
-                        <span>Total</span>
+                        <span>{t("Total")}</span>
                         <strong>{money(total)}</strong>
-                        <small>{delivery==="ORDERED"?"No payable until delivery":due > 0 ? `${money(due)} payable` : "Fully paid"}</small>
+                        <small>{delivery==="ORDERED"?t("No payable until delivery"):due > 0 ? formatLegacyCopy(t, "{0} payable", money(due)) : t("Fully paid")}</small>
                       </div>
                       <label className="crud-field">
                         <span className="crud-field-label">Notes</span>
-                        <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder="Optional receiving note" />
+                        <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder={t("Optional receiving note")} />
                       </label>
                     </div>
                   </section>
                 </div>
               </div>
               <div className="crud-modal-footer">
-                <Button disabled={loading}>{loading ? "Saving..." : delivery==="ORDERED"?"Place order":"Record delivery"}</Button>
-                <Button type="button" variant="outline" onClick={() => close()}>Cancel</Button>
+                <Button disabled={loading}>{loading ? t("Saving...") : delivery==="ORDERED"?t("Place order"):t("Record delivery")}</Button>
+                <Button type="button" variant="outline" onClick={() => close()}>{t("Cancel")}</Button>
               </div>
             </form>
           </div>

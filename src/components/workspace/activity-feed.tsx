@@ -1,3 +1,4 @@
+import { Copy } from "@/components/workspace/display-language";
 import { Activity, FileDown } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 
@@ -9,7 +10,7 @@ function reportDownloadUrl(metadata: unknown) {
 
 export function ActivityFeed({ items }: { items: any[] }) {
   if (!items?.length) {
-    return <div className="empty-state">No recent activity yet.</div>;
+    return <div className="empty-state"><Copy text={"No recent activity yet."}/></div>;
   }
 
   return (
@@ -26,9 +27,7 @@ export function ActivityFeed({ items }: { items: any[] }) {
               <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.details}</p>
               {downloadUrl ? (
                 <a href={downloadUrl} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline underline-offset-4">
-                  <FileDown className="size-3.5" />
-                  Download PDF
-                </a>
+                  <FileDown className="size-3.5" /><Copy text={"Download PDF"}/></a>
               ) : null}
               <p className="mt-2 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{formatDate(item.createdAt, "dd MMM, p")}</p>
             </div>

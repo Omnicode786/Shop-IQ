@@ -1,3 +1,4 @@
+import { Copy } from "@/components/workspace/display-language";
 import { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -10,7 +11,7 @@ export function DataTable({ title, description, children }: { title: string; des
             <CardTitle className="truncate text-base tracking-normal" title={title}>{title}</CardTitle>
             {description ? <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p> : null}
           </div>
-          <span className="chart-chip shrink-0">Live</span>
+          <span className="chart-chip shrink-0"><Copy text={"Live"}/></span>
         </div>
       </CardHeader>
       <CardContent className="p-0">

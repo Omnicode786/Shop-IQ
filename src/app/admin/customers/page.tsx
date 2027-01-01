@@ -1,3 +1,4 @@
+import { getServerCopy } from "@/lib/i18n/server";
 import { WorkSummary } from "@/components/workspace/work-summary";
 import { Users, WalletCards } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
@@ -15,6 +16,7 @@ function money(value: any) {
 }
 
 export default async function Customers({ searchParams: pendingParams }: { searchParams?: Promise<TableSearchParams> }) {
+  const t = await getServerCopy();
   const searchParams = await pendingParams;
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
@@ -58,87 +60,87 @@ export default async function Customers({ searchParams: pendingParams }: { searc
 
   return (
     <>
-      <SectionHeader title="Customers" description="Find a customer or check their balance." />
+      <SectionHeader title={t("Customers")} description={t("Find a customer or check their balance.")} />
       <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
-          eyebrow="Customers"
-          title="Customer ledger cockpit"
-          description="A searchable customer workspace for balances, contacts, credit limits and service history, tuned for counter staff and managers."
+          eyebrow={t("Customers")}
+          title={t("Customer ledger cockpit")}
+          description={t("A searchable customer workspace for balances, contacts, credit limits and service history, tuned for counter staff and managers.")}
           icon={Users}
-          badge="Ledger view"
+          badge={t("Ledger view")}
           stats={[
-            { label: "Customers", value: customerCount },
-            { label: "Outstanding", value: money(dues) },
-            { label: "Showing", value: customers.length }
+            { label: t("Customers"), value: customerCount },
+            { label: t("Outstanding"), value: money(dues) },
+            { label: t("Showing"), value: customers.length }
           ]}
         />
         <ModuleInsightPanel
-          title="Receivable pressure"
-          description="Use this module to spot high-balance customers and keep contact data clean for reminders."
+          title={t("Receivable pressure")}
+          description={t("Use this module to spot high-balance customers and keep contact data clean for reminders.")}
           icon={WalletCards}
           insights={[
-            { label: "Total accounts", value: customerCount },
-            { label: "Receivables", value: money(dues) },
-            { label: "Average balance", value: money(customerCount ? dues / customerCount : 0) }
+            { label: t("Total accounts"), value: customerCount },
+            { label: t("Receivables"), value: money(dues) },
+            { label: t("Average balance"), value: money(customerCount ? dues / customerCount : 0) }
           ]}
         />
       </div>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <MetricCard icon={Users} title="Customers" value={customerCount} />
-        <MetricCard icon={WalletCards} title="Outstanding receivables" value={money(dues)} tone="amber" />
+        <MetricCard icon={Users} title={t("Customers")} value={customerCount} />
+        <MetricCard icon={WalletCards} title={t("Outstanding receivables")} value={money(dues)} tone="amber" />
       </div>
       </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Customer accounts"
-          description="Staff can create and update customer accounts; admins and managers can remove unused records."
+          title={t("Customer accounts")}
+          description={t("Staff can create and update customer accounts; admins and managers can remove unused records.")}
           endpoint="/api/customers"
           rows={customers}
           pagination={paginationMeta(table, customersTotal)}
           filterConfig={{
             facetKey: "customerTypeDisplay",
-            facetLabel: "Type",
+            facetLabel: t("Type"),
             facetOptions: ["WALK_IN_LOYALTY", "FAMILY_MONTHLY", "OFFICE_PANTRY", "BULK_BUYER"],
             dateKey: "updatedAt",
-            dateLabel: "Updated"
+            dateLabel: t("Updated")
           }}
           fields={[
-            { key: "name", label: "Customer name", required: true },
+            { key: "name", label: t("Customer name"), required: true },
             { key: "phone", label: "Phone" },
             { key: "whatsapp", label: "WhatsApp" },
             { key: "email", label: "Email", type: "email" },
-            { key: "address", label: "Address", span: "half" },
-            { key: "area", label: "Area" },
-            { key: "city", label: "City" },
-            { key: "customerType", label: "Customer type", type: "select", options: [{ label: "Walk-in loyalty", value: "WALK_IN_LOYALTY" }, { label: "Family monthly", value: "FAMILY_MONTHLY" }, { label: "Office pantry", value: "OFFICE_PANTRY" }, { label: "Bulk buyer", value: "BULK_BUYER" }] },
-            { key: "loyaltyCardNo", label: "Loyalty card no" },
+            { key: "address", label: t("Address"), span: "half" },
+            { key: "area", label: t("Area") },
+            { key: "city", label: t("City") },
+            { key: "customerType", label: t("Customer type"), type: "select", options: [{ label: t("Walk-in loyalty"), value: "WALK_IN_LOYALTY" }, { label: t("Family monthly"), value: "FAMILY_MONTHLY" }, { label: t("Office pantry"), value: "OFFICE_PANTRY" }, { label: t("Bulk buyer"), value: "BULK_BUYER" }] },
+            { key: "loyaltyCardNo", label: t("Loyalty card no") },
             { key: "loyaltyPoints", label: "Loyalty points", type: "number" },
-            { key: "preferredPaymentMethod", label: "Preferred payment", type: "select", options: [{ label: "Cash", value: "CASH" }, { label: "Card", value: "CARD" }, { label: "Bank transfer", value: "BANK_TRANSFER" }, { label: "JazzCash", value: "JAZZCASH" }, { label: "EasyPaisa", value: "EASYPAISA" }, { label: "Cheque", value: "CHEQUE" }, { label: "Other", value: "OTHER" }] },
-            { key: "creditLimit", label: "Credit limit", type: "number" },
-            { key: "balance", label: "Current balance", type: "number", readOnly: true },
-            { key: "openingBalance", label: "Opening balance", type: "number", hideOnEdit: true },
-            { key: "balanceAdjustment", label: "Adjust balance (+/-)", type: "number", hideOnCreate: true },
-            { key: "balanceAdjustmentReason", label: "Adjustment reason", type: "select", hideOnCreate: true, options: [{ label: "Opening balance correction", value: "Opening balance correction" }, { label: "Discount/Write-off", value: "Discount/Write-off" }, { label: "Refund adjustment", value: "Refund adjustment" }, { label: "Other", value: "Other" }] },
-            { key: "balanceAdjustmentNote", label: "Adjustment note", type: "text", hideOnCreate: true, span: "full" },
-            { key: "status", label: "Status", type: "select", hideOnCreate: true, options: [{ label: "Active", value: "ACTIVE" }, { label: "Inactive", value: "INACTIVE" }] },
+            { key: "preferredPaymentMethod", label: t("Preferred payment"), type: "select", options: [{ label: t("Cash"), value: "CASH" }, { label: "Card", value: "CARD" }, { label: "Bank transfer", value: "BANK_TRANSFER" }, { label: "JazzCash", value: "JAZZCASH" }, { label: "EasyPaisa", value: "EASYPAISA" }, { label: "Cheque", value: "CHEQUE" }, { label: t("Other"), value: "OTHER" }] },
+            { key: "creditLimit", label: t("Credit limit"), type: "number" },
+            { key: "balance", label: t("Current balance"), type: "number", readOnly: true },
+            { key: "openingBalance", label: t("Opening balance"), type: "number", hideOnEdit: true },
+            { key: "balanceAdjustment", label: t("Adjust balance (+/-)"), type: "number", hideOnCreate: true },
+            { key: "balanceAdjustmentReason", label: t("Adjustment reason"), type: "select", hideOnCreate: true, options: [{ label: t("Opening balance correction"), value: "Opening balance correction" }, { label: t("Discount/Write-off"), value: "Discount/Write-off" }, { label: t("Refund adjustment"), value: "Refund adjustment" }, { label: t("Other"), value: "Other" }] },
+            { key: "balanceAdjustmentNote", label: t("Adjustment note"), type: "text", hideOnCreate: true, span: "full" },
+            { key: "status", label: t("Status"), type: "select", hideOnCreate: true, options: [{ label: t("Active"), value: "ACTIVE" }, { label: t("Inactive"), value: "INACTIVE" }] },
             { key: "notes", label: "Notes", type: "textarea", span: "full" }
           ]}
           columns={[
-            { key: "name", label: "Customer" },
+            { key: "name", label: t("Customer") },
             { key: "phone", label: "Phone" },
-            { key: "areaDisplay", label: "Area" },
-            { key: "customerTypeDisplay", label: "Type" },
+            { key: "areaDisplay", label: t("Area") },
+            { key: "customerTypeDisplay", label: t("Type") },
             { key: "loyaltyDisplay", label: "Loyalty" },
-            { key: "invoiceCount", label: "Invoices" },
-            { key: "creditLimitDisplay", label: "Credit limit" },
-            { key: "balanceDisplay", label: "Balance" },
-            { key: "status", label: "Status" }
+            { key: "invoiceCount", label: t("Invoices") },
+            { key: "creditLimitDisplay", label: t("Credit limit") },
+            { key: "balanceDisplay", label: t("Balance") },
+            { key: "status", label: t("Status") }
           ]}
           canCreate={can(user?.role, "customers", "create")}
           canUpdate={can(user?.role, "customers", "update")}
           canDelete={can(user?.role, "customers", "delete")}
-          createLabel="Add customer"
+          createLabel={t("Add customer")}
         />
       </div>
     </>

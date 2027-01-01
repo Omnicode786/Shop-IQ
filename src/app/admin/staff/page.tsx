@@ -1,3 +1,4 @@
+import { getServerCopy } from "@/lib/i18n/server";
 import { WorkSummary } from "@/components/workspace/work-summary";
 import { UserCog } from "lucide-react";
 import { CrudManager } from "@/components/workspace/crud-manager";
@@ -11,6 +12,7 @@ import { contains, dateRange, paginationMeta, readTableState, type TableSearchPa
 import { formatDate, toPlain } from "@/lib/utils";
 
 export default async function StaffPage({ searchParams: pendingParams }: { searchParams?: Promise<TableSearchParams> }) {
+  const t = await getServerCopy();
   const searchParams = await pendingParams;
   const user = await getCurrentUser();
   const table = readTableState(searchParams);
@@ -46,44 +48,44 @@ export default async function StaffPage({ searchParams: pendingParams }: { searc
   const staff = toPlain(staffRaw).map((member: any) => ({ ...member, joinedDisplay: formatDate(member.joiningDate || member.createdAt), password: "", canManage: canManageStaffMember(user?.role, member.role, member.id, user?.id) }));
   const roleOptions = (["ADMIN", "MANAGER", "STAFF"] as const)
     .filter((role) => canCreateStaffRole(user?.role, role))
-    .map((role) => ({ label: role === "ADMIN" ? "Admin" : role === "MANAGER" ? "Manager" : "Staff", value: role }));
+    .map((role) => ({ label: role === "ADMIN" ? t("Admin") : role === "MANAGER" ? t("Manager") : t("Staff"), value: role }));
 
   return (
     <>
-      <SectionHeader title="Team" description="Add people and manage their access." />
+      <SectionHeader title="Team" description={t("Add people and manage their access.")} />
       <WorkSummary>
       <div className="module-command-grid">
         <ModuleHero
           eyebrow="Team"
-          title="Access control studio"
-          description="Invite staff, assign roles, maintain contact information and suspend access with manager/admin guardrails."
+          title={t("Access control studio")}
+          description={t("Invite staff, assign roles, maintain contact information and suspend access with manager/admin guardrails.")}
           icon={UserCog}
-          badge="Role based"
+          badge={t("Role based")}
           stats={[
-            { label: "Members", value: totalMembers },
-            { label: "Active", value: activeMembers },
+            { label: t("Members"), value: totalMembers },
+            { label: t("Active"), value: activeMembers },
             { label: "Managers", value: managerMembers }
           ]}
         />
         <ModuleInsightPanel
-          title="Role coverage"
-          description="Admins can manage all roles; managers can add and maintain staff accounts without elevating privileges."
+          title={t("Role coverage")}
+          description={t("Admins can manage all roles; managers can add and maintain staff accounts without elevating privileges.")}
           icon={UserCog}
           insights={[
             { label: "Admins", value: adminMembers },
             { label: "Managers", value: managerMembers },
-            { label: "Staff", value: staffMembers }
+            { label: t("Staff"), value: staffMembers }
           ]}
         />
       </div>
       <div className="mt-6">
-        <MetricCard icon={UserCog} title="Team members" value={totalMembers} />
+        <MetricCard icon={UserCog} title={t("Team members")} value={totalMembers} />
       </div>
       </WorkSummary>
       <div className="mt-6">
         <CrudManager
-          title="Team members"
-          description="Admins can manage all roles. Managers can add and maintain staff accounts."
+          title={t("Team members")}
+          description={t("Admins can manage all roles. Managers can add and maintain staff accounts.")}
           endpoint="/api/staff"
           rows={staff}
           pagination={paginationMeta(table, staffTotal)}
@@ -91,41 +93,41 @@ export default async function StaffPage({ searchParams: pendingParams }: { searc
             statusKey: "status",
             statusOptions: ["ACTIVE", "INVITED", "SUSPENDED"],
             facetKey: "role",
-            facetLabel: "Role",
+            facetLabel: t("Role"),
             facetOptions: ["ADMIN", "MANAGER", "STAFF"],
             dateKey: "createdAt",
-            dateLabel: "Created"
+            dateLabel: t("Created")
           }}
           fields={[
-            { key: "name", label: "Name", required: true },
+            { key: "name", label: t("Name"), required: true },
             { key: "email", label: "Email", type: "email", required: true },
-            { key: "password", label: "Temporary password", type: "password", placeholder: "Choose a unique password (8+ characters)" },
-            { key: "role", label: "Role", type: "select", required: true, defaultValue: roleOptions[0]?.value || "STAFF", options: roleOptions },
-            { key: "status", label: "Status", type: "select", defaultValue: "ACTIVE", options: [{ label: "Active", value: "ACTIVE" }, { label: "Invited", value: "INVITED" }, { label: "Suspended", value: "SUSPENDED" }] },
-            { key: "designation", label: "Designation" },
+            { key: "password", label: t("Temporary password"), type: "password", placeholder: t("Choose a unique password (8+ characters)") },
+            { key: "role", label: t("Role"), type: "select", required: true, defaultValue: roleOptions[0]?.value || "STAFF", options: roleOptions },
+            { key: "status", label: t("Status"), type: "select", defaultValue: "ACTIVE", options: [{ label: t("Active"), value: "ACTIVE" }, { label: t("Invited"), value: "INVITED" }, { label: t("Suspended"), value: "SUSPENDED" }] },
+            { key: "designation", label: t("Designation") },
             { key: "phone", label: "Phone" },
             { key: "cnic", label: "CNIC" },
-            { key: "shift", label: "Shift", type: "select", options: [{ label: "Morning", value: "Morning" }, { label: "Evening", value: "Evening" }, { label: "Closing", value: "Closing" }, { label: "Flexible", value: "Flexible" }] },
-            { key: "branchArea", label: "Branch area" }
+            { key: "shift", label: t("Shift"), type: "select", options: [{ label: t("Morning"), value: "Morning" }, { label: t("Evening"), value: "Evening" }, { label: t("Closing"), value: "Closing" }, { label: t("Flexible"), value: "Flexible" }] },
+            { key: "branchArea", label: t("Branch area") }
           ]}
           columns={[
-            { key: "name", label: "Name" },
+            { key: "name", label: t("Name") },
             { key: "email", label: "Email" },
-            { key: "role", label: "Role" },
-            { key: "status", label: "Status" },
-            { key: "designation", label: "Designation" },
-            { key: "shift", label: "Shift" },
-            { key: "branchArea", label: "Branch area" },
-            { key: "joinedDisplay", label: "Joined" }
+            { key: "role", label: t("Role") },
+            { key: "status", label: t("Status") },
+            { key: "designation", label: t("Designation") },
+            { key: "shift", label: t("Shift") },
+            { key: "branchArea", label: t("Branch area") },
+            { key: "joinedDisplay", label: t("Joined") }
           ]}
           canCreate={can(user?.role, "staff", "create")}
           canUpdate={can(user?.role, "staff", "update")}
           canDelete={can(user?.role, "staff", "delete")}
           canUpdateRowKey="canManage"
           canDeleteRowKey="canManage"
-          createLabel="Add member"
-          deleteLabel="Suspend"
-          deleteVerb="Suspend"
+          createLabel={t("Add member")}
+          deleteLabel={t("Suspend")}
+          deleteVerb={t("Suspend")}
         />
       </div>
     </>
