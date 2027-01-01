@@ -74,7 +74,7 @@ export function PrintPreview({ doc, barcode }: { doc: PrintDocument; barcode: En
     <section className="iqp-controls surface-card" aria-label={ui("Print options")}>
       <div className="iqp-control-title"><span>SHOP-IQ</span><h1>{ui("Print preview")}</h1></div>
       <div className="iqp-settings">
-        <label>{ui("Paper")}<select value={paper} onChange={e => setPaper(e.target.value as Paper)}><option value="58">58 mm roll</option><option value="80">80 mm roll</option><option value="A4">{ui("A4 sheet")}</option></select></label>
+        <label>{ui("Paper")}<select value={paper} onChange={e => setPaper(e.target.value as Paper)}><option value="58">{ui("58 mm roll")}</option><option value="80">{ui("80 mm roll")}</option><option value="A4">{ui("A4 sheet")}</option></select></label>
         {labels && <label>{ui("Labels")}<input type="number" min="1" max="48" step="1" value={copies} onChange={e => setCopies(Math.max(1,Math.min(48,Math.floor(Number(e.target.value) || 1))))}/></label>}
         <button type="button" disabled={unavailable} onClick={print}><Printer size={17} aria-hidden="true"/>{ui("Print")}</button>
       </div>

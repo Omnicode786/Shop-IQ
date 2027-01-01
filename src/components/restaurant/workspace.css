@@ -1,327 +1,209 @@
-.rk {
+/* Dining uses ShopIQ's established shared surfaces, typography, colors and
+   material presets. Only the layout and task-specific status geometry live here. */
+:is(.rk,.rk-editor-surface) {
   --rk-ink: var(--sq-ink);
   --rk-dim: var(--sq-soft);
   --rk-edge: var(--sq-line);
   --rk-paper: var(--sq-paper);
-  --rk-soft: color-mix(in srgb, hsl(var(--muted)) 68%, var(--sq-paper));
-  --rk-brand: var(--sq-action);
+  --rk-soft: color-mix(in srgb, hsl(var(--muted)) 65%, transparent);
   color: var(--rk-ink);
-  margin: auto;
-  max-width: 76rem;
-  padding: clamp(16px, 3vw, 36px);
-  font-size: 15px;
-  line-height: 1.45;
+  margin-inline:auto;
+  max-width: 78rem;
+  padding: clamp(1rem,3vw,2.35rem);
+  font-size:.925rem;
+  line-height:1.45;
 }
-.rk h1,
-.rk h2,
-.rk h3 {
-  font-weight: 700;
-  letter-spacing: -0.03em;
+.sq-main :is(.rk,.rk-editor-surface) {padding:0;}
+:is(.rk,.rk-editor-surface) :is(h1,h2,h3) {margin:0;line-height:1.2;letter-spacing:-.025em;color:var(--rk-ink)}
+:is(.rk,.rk-editor-surface) h1 {font-size:clamp(1.65rem,4vw,2.1rem);font-weight:720}
+:is(.rk,.rk-editor-surface) h2 {font-size:1.15rem;font-weight:680}
+:is(.rk,.rk-editor-surface) h3 {font-size:1rem;font-weight:680}
+:is(.rk,.rk-editor-surface) small,.rk-note {color:var(--rk-dim);font-size:.82rem}
+.rk-note {line-height:1.5}
+:is(.rk,.rk-editor-surface) svg {flex-shrink:0}
+.rk-head {display:flex;align-items:center;gap:.85rem;margin-block:.2rem 1.1rem}
+.rk-head > div {min-width:0;flex:1}
+.rk-head h1 {overflow-wrap:anywhere;}
+.rk-head small {display:block;color:var(--sq-brand);font-weight:700;font-size:.75rem;letter-spacing:.015em;margin-bottom:.23rem}
+.rk-mark,.rk-dish-mark {display:grid;place-items:center;flex:none;background:var(--sq-nav);color:var(--sq-brand);border:1px solid hsl(var(--primary)/.18);border-radius:var(--sq-control-radius);}
+.rk-mark {width:52px;height:52px;}
+.rk-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;padding:.3rem;border:1px solid var(--rk-edge);border-radius:var(--sq-radius);background:var(--rk-soft);max-width:33rem;margin-bottom:.9rem;}
+.rk-tabs a,:is(.rk,.rk-editor-surface) button {display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;border:1px solid var(--rk-edge);border-radius:var(--sq-control-radius);padding:.55rem .7rem;font-size:.875rem;font-weight:600;line-height:1.25;color:var(--rk-ink);background:var(--rk-paper);text-align:center;}
+.rk-tabs a {border-color:transparent;background:transparent;}
+.rk-tabs [aria-current="page"] {background:var(--sq-action);border-color:transparent;color:var(--sq-action-ink);box-shadow:0 4px 12px hsl(var(--primary)/.18)}
+:is(.rk,.rk-editor-surface) button.rk-main {background:var(--sq-action);color:var(--sq-action-ink);border-color:transparent}
+:is(.rk,.rk-editor-surface) button:not(:disabled),:is(.rk,.rk-editor-surface) summary {cursor:pointer}
+:is(.rk,.rk-editor-surface) button:not(:disabled):hover,.rk-tabs a:hover:not([aria-current="page"]) {border-color:hsl(var(--primary)/.6)}
+:is(.rk,.rk-editor-surface) button:disabled {opacity:.55;cursor:default}
+:is(.rk,.rk-editor-surface) :is(a,button,input,select,summary):focus-visible,.rk-mode label:has(:focus-visible) {outline:2px solid var(--sq-focus);outline-offset:3px;}
+.rk-panel,.rk-basket,.rk-dish,.rk-ticket {min-width:0;}
+.rk-panel {padding:clamp(.9rem,2vw,1.4rem);margin:0 0 .9rem;border-radius:var(--sq-radius);}
+.rk-panel > header,.rk-basket > header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem .7rem;margin-bottom:.95rem}
+.rk-panel > header small {display:flex;align-items:center;gap:.35rem}
+:is(.rk,.rk-editor-surface) :is(.rk-panel,.rk-ticket,.rk-basket,.rk-dish).surface-card:hover,.growth-desk .surface-card:hover {transform:none;}
+.rk-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:.8rem;margin-block:.85rem;}
+:is(.rk,.rk-editor-surface) input:not([type=radio]),:is(.rk,.rk-editor-surface) select {display:block;width:100%;min-width:0;max-width:100%;min-height:44px;padding:.55rem .7rem;background:hsl(var(--background)/.72);border:1px solid var(--rk-edge);border-radius:var(--sq-control-radius);color:var(--rk-ink);font:inherit;}
+:is(.rk,.rk-editor-surface) label,.rk-label,.rk-mode legend {display:grid;align-content:start;min-width:0;gap:.3rem;font-size:.83rem;font-weight:650}
+:is(.rk,.rk-editor-surface) label :is(input,select) {font-size:1rem}
+.rk-order-mode {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:.85rem;align-items:end;margin:0 0 1.1rem;}
+.rk-mode legend {margin-bottom:.35rem;}
+.rk-mode>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;}
+.rk-mode label {position:relative;display:flex;align-items:center;justify-content:center;gap:.4rem;text-align:center;border:1px solid var(--rk-edge);border-radius:var(--sq-control-radius);background:hsl(var(--background)/.62);padding:.55rem;min-height:48px;cursor:pointer;}
+.rk-mode label:has(input:checked) {background:var(--sq-nav);color:var(--sq-brand);box-shadow:inset 0 0 0 1px hsl(var(--primary)/.45);border-color:hsl(var(--primary)/.55);}
+.rk-mode input {position:absolute;width:1px;height:1px;opacity:0;}
+.rk-mode .rk-mode-check {visibility:hidden}
+.rk-mode label:has(input:checked) .rk-mode-check {visibility:visible}
+.rk-cart {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(225px,.85fr);gap:1rem;align-items:start;}
+.rk-catalog {min-width:0;}
+.rk-search {position:relative;}
+.rk-search svg {position:absolute;left:.8rem;bottom:.75rem;color:var(--rk-dim);pointer-events:none;}
+.rk-search input:not([type=radio]) {padding-left:2.45rem;}
+.rk-grid,.rk-dishes {display:grid;gap:.75rem;}
+.rk-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));align-items:stretch}
+.rk-dishes {grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr));margin-top:.7rem;}
+.rk-dish {position:relative;display:grid;grid-template-rows:auto 1fr auto auto;align-items:start;gap:.45rem;padding:.7rem;border:1px solid var(--rk-edge);border-radius:var(--sq-radius);background:hsl(var(--background)/.52);}
+.rk-dish-mark {width:34px;height:34px}
+.rk-dish strong,.rk-basket-name,.rk-ticket li,.rk-row strong {overflow-wrap:anywhere;min-width:0}
+.rk-dish button {width:100%;color:var(--sq-brand);background:var(--sq-nav);border-color:hsl(var(--primary)/.24);justify-content:space-between;font-variant-numeric:tabular-nums;}
+.rk-dish .rk-price {font-weight:730}
+.rk-dish:has(button:focus-visible) {outline:0}
+.rk-dish select {font-size:.83rem;grid-row:3}
+.rk-dish button {grid-row:4}
+.rk-basket {padding:clamp(.8rem,2vw,1rem);background:var(--rk-soft);border:1px solid var(--rk-edge);border-radius:var(--sq-radius)}
+.rk-basket h3 {display:flex;align-items:center;gap:.4rem;}
+.rk-basket > header {margin-bottom:.65rem;}
+.rk-count {display:inline-flex;align-items:center;justify-content:center;min-width:1.75rem;height:1.75rem;border-radius:var(--sq-control-radius);font-weight:700;font-variant-numeric:tabular-nums;background:var(--sq-nav);color:var(--sq-brand);}
+.rk-empty-basket {margin:.3rem 0 .9rem;display:flex;align-items:center;gap:.55rem;min-height:3rem;color:var(--rk-dim);}
+.rk-basket-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;margin-top:.7rem;padding-block:.6rem;border-top:1px solid var(--rk-edge)}
+.rk-basket-line strong,.rk-basket-line small {display:block;}
+.rk-step {display:grid;grid-template-columns:44px minmax(1.2rem,auto) 44px;gap:.15rem;align-items:center;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;}
+.rk-step button {padding:0;width:44px;min-width:44px;}
+.rk-total {display:flex;align-items:baseline;justify-content:space-between;gap:.35rem;border-top:1px solid var(--rk-edge);padding-top:.85rem;margin-top:.65rem;font-weight:600;}
+.rk-total b {font-size:1.25rem;letter-spacing:-.035em;font-variant-numeric:tabular-nums;}
+.rk-order-actions {display:grid;gap:.5rem;margin-top:.85rem;}
+.rk-order-actions button {width:100%}
+:is(.rk,.rk-editor-surface) details {margin:.7rem 0;border-top:1px solid var(--rk-edge);padding-top:.3rem;}
+:is(.rk,.rk-editor-surface) summary {display:flex;align-items:center;gap:.6rem;min-height:44px;font-weight:650;list-style:none;padding-block:.4rem;}
+:is(.rk,.rk-editor-surface) summary::-webkit-details-marker {display:none}
+:is(.rk,.rk-editor-surface) summary:after {content:"";width:.52rem;height:.52rem;border-inline-end:2px solid currentColor;border-block-end:2px solid currentColor;transform:rotate(45deg);margin-inline-start:auto;margin-inline-end:.25rem;}
+:is(.rk,.rk-editor-surface) details[open] > summary {margin-bottom:.3rem;}
+:is(.rk,.rk-editor-surface) details[open] > summary:after {transform:rotate(225deg)}
+.rk-basket details select {margin-bottom:.35rem}
+.rk-kitchen-meta {display:flex;align-items:stretch;gap:.5rem;flex-wrap:wrap;margin-bottom:.9rem}
+.rk-kitchen-count {display:grid;grid-template-columns:1fr auto;align-items:center;gap:.5rem;flex:1 1 7rem;padding:.55rem .7rem;border:1px solid var(--rk-edge);border-radius:var(--sq-control-radius);background:var(--rk-soft);color:var(--rk-dim);font-size:.83rem}
+.rk-kitchen-count b {font-size:1.1rem;font-variant-numeric:tabular-nums;color:var(--rk-ink)}
+.rk-ticket {display:flex;flex-direction:column;gap:.6rem;padding:.9rem;border-inline-start:3px solid hsl(var(--primary)/.55);border-radius:var(--sq-radius);}
+.rk-ticket[data-state="READY"] {border-inline-start-color:hsl(var(--success))}
+.rk-ticket[data-state="COOKING"] {border-inline-start-color:hsl(var(--warning))}
+.rk-ticket header {display:flex;justify-content:space-between;align-items:start;gap:.5rem;}
+.rk-ticket header div {min-width:0;}
+.rk-ticket header small {display:block;overflow-wrap:anywhere;margin-top:.2rem;}
+.rk-ticket header strong {font-size:1.05rem;overflow-wrap:anywhere;}
+.rk-ticket ul {display:grid;gap:.45rem;padding:.55rem 0;border-block:1px solid var(--rk-edge);}
+.rk-ticket li {display:grid;grid-template-columns:2.15rem minmax(0,1fr);gap:.35rem;}
+.rk-ticket li b {font-variant-numeric:tabular-nums}
+.rk-ticket > b {font-size:1.08rem;font-variant-numeric:tabular-nums;margin-top:auto;}
+.rk-ticket footer {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;border-top:1px solid var(--rk-edge);padding-top:.65rem;}
+.rk-ticket footer .rk-main {flex:1 1 100%;justify-content:space-between;}
+.rk-ticket footer :is(button:not(.rk-main),a) {flex:1 1 min-content}
+.rk-ticket footer a {min-height:44px;display:inline-flex;justify-content:center;text-align:center;align-items:center;}
+.rk-pill {display:inline-flex;align-items:center;gap:.3rem;flex-shrink:0;max-width:48%;font-size:.72rem;font-weight:680;line-height:1.25;padding:.36rem .48rem;background:var(--sq-nav);color:var(--sq-brand);border-radius:var(--sq-control-radius);}
+.rk-pill[data-state="READY"],.rk-pill[data-state="CLOSED"] {background:var(--sq-success-paper);color:var(--sq-success-ink);}
+.rk-pill[data-state="COOKING"] {background:var(--sq-warning-paper);color:var(--sq-warning-ink);}
+.rk-pill[data-state="DECLINED"] {background:var(--sq-error-paper);color:var(--sq-error-ink);}
+.rk-empty {display:grid;justify-items:center;text-align:center;gap:.7rem;padding:2rem 1rem;color:var(--rk-dim);}
+.rk-empty svg {color:var(--sq-brand);}
+:is(.rk,.rk-editor-surface) a:not(.rk-tabs a) {text-decoration:underline;text-underline-offset:3px}
+.rk-menu-row,.rk-booking-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.65rem;border-top:1px solid var(--rk-edge);padding:.7rem .15rem;}
+.rk-meal {display:flex;align-items:center;gap:.6rem;min-width:0}
+.rk-meal div {min-width:0}
+.rk-meal strong,.rk-meal small {display:block;overflow-wrap:anywhere;}
+.rk-row-actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.4rem;}
+.rk-row-actions button {padding-inline:.65rem}
+.rk-row-actions .rk-availability {font-size:.8rem;}
+.rk-meal-status {font-size:.75rem;color:var(--rk-dim);}
+.rk-meal-status[data-active="true"] {color:var(--sq-success-ink)}
+.rk-edit-actions {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.rk-edit-actions .rk-main {flex:1;}
+.rk-alert,.rk-ok {display:flex;align-items:center;gap:.4rem;border-radius:var(--sq-control-radius);border-inline-start:3px solid currentColor;padding:.75rem;margin:.65rem 0;font-size:.875rem;}
+.rk-alert {background:var(--sq-error-paper);color:var(--sq-error-ink)}
+.rk-ok {background:var(--sq-success-paper);color:var(--sq-success-ink)}
+.rk-share {display:grid;grid-template-columns:auto minmax(0,1fr);gap:1rem;align-items:center;margin:.75rem 0;}
+.rk-share img {border-radius:var(--sq-control-radius);border:5px solid white;}
+.rk-share div {min-width:0;display:grid;gap:.4rem}
+.rk-pickup-head {flex-wrap:wrap;}
+.rk-pickup-head button {margin-inline-start:auto}
+.rk-pickup-note {margin-bottom:.9rem;}
+.rk-received {text-align:center;display:grid;justify-items:center;gap:.6rem;padding:2rem 1rem;}
+.rk-received svg {color:var(--sq-success-ink);}
+.rk-received b {font-size:1.25rem}
+.rk-booking-row :is(span,strong) {min-width:0;overflow-wrap:anywhere;}
+.rk-booking-row small {display:block;margin-top:.25rem}
+:is(.rk,.rk-editor-surface) .rk-fields button {align-self:end}
+.rk-reservations .rk-fields {grid-template-columns:repeat(3,minmax(0,1fr));}
+.rk-reservations .rk-fields label:nth-of-type(4) {grid-column:span 2;}
+.rk-reservations .rk-fields .rk-main {grid-column:1/-1;justify-self:end}
+@media(min-width:1120px){
+  .rk-basket {position:sticky;top:1rem;}
 }
-.rk h1 {
-  font-size: clamp(25px, 4vw, 38px);
-  line-height: 1.12;
+@media(max-width:820px){
+  .rk-cart {grid-template-columns:1fr;}
+  .rk-basket {position:static;}
+  .rk-dishes {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
-.rk h2 {
-  font-size: 23px;
+@media(max-width:600px){
+  :is(.rk,.rk-editor-surface) {font-size:.9rem;}
+  .rk-mark {width:44px;height:44px;}
+  .rk-tabs {max-width:none}
+  .rk-tabs a {padding:.45rem .18rem;min-width:0;white-space:normal;font-size:.78rem;gap:.25rem;}
+  .rk-tabs a svg {width:16px}
+  .rk-order-mode {grid-template-columns:1fr;gap:.6rem;}
+  .rk-dishes {grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+  .rk-dish {padding:.6rem;}
+  .rk-dish button {font-size:.8rem;padding-inline:.5rem;}
+  .rk-dish select {font-size:1rem;padding-inline:.45rem;}
+  :is(.rk,.rk-editor-surface) input:not([type=radio]), :is(.rk,.rk-editor-surface) select {font-size:16px;}
+  .rk-menu-row,.rk-booking-row {grid-template-columns:minmax(0,1fr);gap:.45rem}
+  .rk-row-actions {justify-content:flex-start;}
+  .rk-row-actions button {flex:1;}
+  .rk-booking-row small {line-height:1.4;}
+  .rk-reservations .rk-fields {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .rk-reservations .rk-fields label:first-child,.rk-reservations .rk-fields label:nth-of-type(4) {grid-column:1/-1;}
+  .rk-reservations .rk-fields button {justify-self:stretch;}
+  .rk-share {grid-template-columns:1fr}
+  .rk-share img {justify-self:center;}
+  .rk-pickup-head button {font-size:.78rem;}
 }
-.rk h3 {
-  font-size: 17px;
+@media(max-width:345px){
+  .rk-tabs a {flex-direction:column;gap:.15rem;}
+  .rk-basket-line {grid-template-columns:1fr}
+  .rk-step {justify-self:start}
+  .rk-dishes {grid-template-columns:1fr}
+  .rk-fields {grid-template-columns:1fr}
+  .rk-reservations .rk-fields label {grid-column:1/-1}
 }
-.rk small,
-.rk-note {
-  display: block;
-  color: var(--rk-dim);
-}
-.rk-head,
-.rk-tabs,
-.rk-fields,
-.rk-share,
-.rk-ticket footer,
-.rk-ticket header,
-.rk-panel > header,
-.rk h3,
-.rk button,
-.rk summary,
-.rk-panel > header small {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-.rk-head {
-  gap: 1rem;
-  margin: 0 0 1.3rem;
-}
-.rk-head small {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-}
-.rk-mark {
-  background: var(--sq-nav);
-  color: var(--sq-brand);
-  padding: 15px;
-  border-radius: var(--sq-radius);
-}
-.rk-tabs {
-  gap: 4px;
-  flex-wrap: wrap;
-  background: var(--rk-soft);
-  padding: 5px;
-  border-radius: var(--sq-radius);
-  width: fit-content;
-}
-.rk-tabs a,
-.rk button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 7px 12px;
-  border: 1px solid var(--rk-edge);
-  border-radius: var(--sq-control-radius);
-  cursor: pointer;
-  color: var(--rk-ink);
-  background: var(--rk-paper);
-  font-weight: 650;
-}
-.rk-tabs a {
-  border: 0;
-  background: transparent;
-}
-.rk-tabs [aria-current="page"],
-.rk button.rk-main {
-  background: var(--rk-brand);
-  color: var(--sq-action-ink);
-}
-.rk button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.rk :focus-visible {
-  outline: 3px solid var(--sq-focus);
-  outline-offset: 2px;
-}
-.rk-panel,
-.rk-ticket,
-.rk-dish,
-.rk-basket {
-  border: 1px solid var(--rk-edge);
-  border-radius: var(--sq-radius);
-  background: var(--rk-paper);
-  padding: clamp(12px, 2vw, 22px);
-}
-.rk-panel {
-  margin-top: 18px;
-}
-.rk-panel > header,
-.rk-ticket header,
-.rk-row,
-.rk-total {
-  justify-content: space-between;
-}
-.rk-panel > header,
-.rk-fields,
-.rk-cart {
-  margin-bottom: 18px;
-}
-.rk input,
-.rk select {
-  display: block;
-  border: 1px solid var(--rk-edge);
-  border-radius: var(--sq-control-radius);
-  padding: 8px 10px;
-  background: var(--rk-paper);
-  color: var(--rk-ink);
-  max-width: 100%;
-  min-height: 44px;
-  font: inherit;
-}
-.rk label,
-.rk-label {
-  font-size: 13px;
-  font-weight: 650;
-  display: block;
-}
-.rk label input,
-.rk label select {
-  margin-top: 4px;
-}
-.rk-fields {
-  flex-wrap: wrap;
-  align-items: flex-end;
-}
-.rk-grid,
-.rk-dishes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
-  gap: 12px;
-}
-.rk-dishes {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
-  margin-top: 12px;
-}
-.rk-dish {
-  background: var(--rk-soft);
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: 10px;
-}
-.rk-dish button {
-  margin-top: auto;
-}
-.rk-cart {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(210px, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-.rk-basket {
-  background: var(--rk-soft);
-}
-.rk-total,
-.rk-row,
-.rk-step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.rk-total,
-.rk-row {
-  border-top: 1px solid var(--rk-edge);
-  padding: 10px 0;
-}
-.rk-total {
-  margin-top: 12px;
-}
-.rk-step button {
-  min-height: 44px;min-width: 44px;
-  padding: 4px 8px;
-}
-.rk details {
-  margin: 12px 0 16px;
-  border-top: 1px solid var(--rk-edge);
-  padding-top: 12px;
-}
-.rk summary {
-  font-weight: 650;
-  cursor: pointer;
-}
-.rk summary:before {
-  content: "+";
-  color: var(--rk-dim);
-}
-.rk details[open] > summary {
-  margin-bottom: 12px;
-}
-.rk details[open] > summary:before {
-  content: "−";
-}
-.rk-ticket header {
-  align-items: start;
-}
-.rk-ticket ul {
-  padding: 12px 0;
-}
-.rk-ticket footer {
-  margin-top: 12px;
-  flex-wrap: wrap;
-}
-.rk-pill {
-  font-size: 12px;
-  border-radius: 100px;
-  padding: 3px 9px;
-  background: var(--rk-soft);
-}
-.rk-pill[data-state="READY"] {
-  background: var(--sq-success-paper);
-  color: var(--sq-success-ink);
-}
-.rk-pill[data-state="COOKING"] {
-  background: var(--sq-warning-paper);
-  color: var(--sq-warning-ink);
-}
-.rk-empty {
-  padding: 24px;
-  text-align: center;
-}
-.rk-empty svg {
-  margin: auto;
-}
-.rk a:not(.rk-tabs a) {
-  text-decoration: underline;
-}
-.rk-alert,
-.rk-ok {
-  margin: 12px 0;
-  padding: 10px 15px;
-  border-radius: var(--sq-control-radius);
-}
-.rk-alert {
-  background: var(--sq-error-paper);
-  color: var(--sq-error-ink);
-}
-.rk-ok {
-  background: var(--sq-success-paper);
-  color: var(--sq-success-ink);
-}
-.rk-share {
-  flex-wrap: wrap;
-  margin: 12px 0;
-}
-.rk-share a {
-  display: block;
-}
-.rk-share input {
-  width: 100%;
-}
-@media (max-width: 700px) {
-  .rk-cart {
-    grid-template-columns: 1fr;
-  }
-  .rk-panel > header {
-    align-items: start;
-    flex-direction: column;
-  }
-  .rk-dishes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .rk-tabs a {
-    padding: 8px 9px;
-  }
-  .rk-ticket header {
-    gap: 5px;
-  }
-  .rk-row {
-    flex-wrap: wrap;
-  }
-}
-
-.sq-main .rk { padding: 0; }
-.rk-head { margin-block: .35rem 1.3rem; }
-.rk-mark { flex-shrink:0; box-shadow: inset 0 0 0 1px hsl(var(--primary) / .18); }
-.rk-tabs { border:1px solid var(--sq-line);max-width:100%; }
-.rk-tabs a { flex:1; white-space:nowrap; }
-.rk-head small { color:var(--sq-brand); }
-.rk :is(button,input,select):focus-visible { outline-offset:3px; }
-.rk-panel > header { align-items:baseline;flex-wrap:wrap;gap:.2rem .75rem; }
-.rk-panel > header small { font-size:.85rem; }
-.rk-ticket { border-inline-start: 3px solid hsl(var(--shopiq-accent-3)); }
-.rk-ticket[data-state=READY] { border-inline-start-color:hsl(var(--success)); }
-.rk-ticket[data-state=COOKING] { border-inline-start-color:hsl(var(--warning)); }
-.rk-pill { display:inline-flex;gap:.33rem;align-items:center;font-weight:700; }
-.rk-ticket li { padding-block:.18rem; overflow-wrap:anywhere; }
-.rk-ticket footer { border-top:1px solid var(--sq-line);padding-top:.8rem; }
-.rk :is(.rk-ticket,.rk-panel).surface-card:hover { transform:none; }
-.rk .rk-dish { position:relative; border-inline-start:3px solid hsl(var(--shopiq-accent) / .5); }
-.rk button:not(:disabled):hover,.rk-tabs a:hover:not([aria-current=page]) { box-shadow:inset 0 0 0 1px var(--sq-brand); }
-.rk :is(.rk-row,.rk-share,.rk-fields,.rk-step) { overflow-wrap:anywhere; }
-.rk-alert,.rk-ok { border-inline-start:3px solid currentColor; }
-@media(max-width:700px){
-  .rk-tabs { width:100%; }
-  .rk-tabs a { font-size:.85rem;gap:.35rem; }
-  .rk input,.rk select { font-size:16px; }
-  .rk .rk-panel { margin-top:12px; }
-}
+@media(prefers-reduced-motion:no-preference){:is(.rk,.rk-editor-surface) :is(.rk-mode label,.rk-tabs a,button) {transition:background-color 160ms,color 160ms,border-color 160ms,box-shadow 160ms;}}
+.rk-toolbar {display:flex;justify-content:flex-end;margin-bottom:.7rem}
+.rk-booking-heading {display:flex;align-items:center;gap:.45rem;}
+.sq-origin-editor .rk-reservations .rk-fields {margin-top:0;}
+.sq-origin-editor .rk-edit-actions {margin-top:1rem}
+.sq-origin-editor :is(.rk,.rk-editor-surface) .sq-editor-section {font-size:.93rem;}
+.rk-menu-head h2{margin-bottom:.25rem;}
+.rk-menu-head small{font-variant-numeric:tabular-nums;}
+.rk-menu-head>div{min-width:0;}
+.rk-editor-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;padding:.25rem;border:1px solid var(--sq-line);border-radius:var(--sq-control-radius);background:hsl(var(--muted)/.48);margin-bottom:.9rem;}
+.rk-editor-tabs button[aria-pressed=true]{background:var(--sq-nav);color:var(--sq-brand);border-color:hsl(var(--primary)/.48);box-shadow:inset 0 0 0 1px hsl(var(--primary)/.15);}
+.rk-editor-tabs button:not([aria-pressed=true]){background:transparent;border-color:transparent;}
+.sq-origin-editor [hidden]{display:none!important;}
+.rk-recipe-fields{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);}
+.rk-recipe-fields>button{grid-column:1/-1;justify-self:end;}
+@media(max-width:400px){.rk-recipe-fields{grid-template-columns:minmax(0,1fr);}.rk-recipe-fields>button{justify-self:stretch;}.rk-editor-surface .rk-fields{gap:.65rem;}}
+/* The real, single checkout button follows the user while an order is being
+   created. A portal avoids transformed glass cards trapping fixed positioning. */
+.rk-mobile-checkout{position:fixed;z-index:39;left:0;right:0;margin:0;max-width:none;padding:.65rem max(.8rem,env(safe-area-inset-left));border-top:1px solid var(--sq-line);border-radius:var(--sq-radius) var(--sq-radius) 0 0;background:var(--sq-paper);box-shadow:0 -8px 26px hsl(var(--foreground)/.12);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.6rem;}
+.rk-mobile-checkout .rk-order-actions{margin:0;min-width:0;}
+.rk-mobile-checkout .rk-order-actions button{padding:.55rem .65rem;min-height:48px;}
+.rk-mobile-total{display:grid;gap:.1rem;line-height:1.2;white-space:nowrap;}
+.rk-mobile-total span{color:var(--sq-soft);font-size:.75rem;}
+.rk-mobile-total b{font-size:1.15rem;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums;}
+body:has(>.rk-mobile-checkout) .sq-main{padding-bottom:calc(180px + env(safe-area-inset-bottom));}

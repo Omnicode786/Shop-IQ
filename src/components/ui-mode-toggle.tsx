@@ -28,7 +28,7 @@ export function UiModeToggle({ compact = false, className }: { compact?: boolean
       <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary xl:flex">
         <Palette className="h-4 w-4" />
       </div>
-      <label className="sr-only" htmlFor="shopiq-ui-mode-select">{t("UI mode", "Dikhawat ka andaaz")}</label>
+      <label className="sr-only" htmlFor="shopiq-ui-mode-select">{t("UI mode", "UI style")}</label>
       <div className="relative">
         {activeUiMode === "glass" ? <Sparkles className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-primary" /> : <Layers3 className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />}
         <select
@@ -37,8 +37,8 @@ export function UiModeToggle({ compact = false, className }: { compact?: boolean
           onChange={(event) => setUiMode(event.target.value as UiMode)}
           className={cn("h-8 rounded-xl border border-white/30 bg-background/80 py-0 pl-7 pr-7 text-xs font-medium outline-none transition focus:ring-2 focus:ring-primary/30 dark:border-white/10 dark:bg-background/60", compact ? "w-[92px]" : "w-[118px]")}
         >
-          <option value="classic">{t("Classic", "Saada")}</option>
-          <option value="glass">{t("Liquid", "Sheeshay jaisa")}</option>
+          <option value="classic">{t("Classic", "Simple")}</option>
+          <option value="glass">{t("Liquid", "Glass")}</option>
         </select>
       </div>
       <label className="sr-only" htmlFor="shopiq-theme-preset-select">{t("shadcn theme preset", "Rangon ka andaaz")}</label>

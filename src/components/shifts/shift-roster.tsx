@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleOff, Clock, Plus, Users, X } from "lucide-react";
-import { OriginPanel } from "@/components/workspace/workspace-motion";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleOff, Clock, Plus, Users } from "lucide-react";
+import { OriginEditor } from "@/components/workspace/origin-editor";
 import { useDisplayLanguage } from "@/components/workspace/display-language";
 import { addDay, DAY_MS, intervalText, localDay, overlaps, parseLocal, weekDays, type RosterKind } from "@/lib/shifts/rules";
 import "./shifts.css";
@@ -36,6 +36,7 @@ export function ShiftRoster() {
   const [problem, setProblem] = useState("");
   const [notice, setNotice] = useState("");
   const [edit, setEdit] = useState(false);
+  const [editorSaved,setEditorSaved]=useState(false);
   const editSource = useRef<HTMLButtonElement>(null);
   const [kind, setKind] = useState<RosterKind>("SHIFT");
   const [staffId, setStaffId] = useState("");
@@ -77,7 +78,7 @@ export function ShiftRoster() {
     const next = manager ? "SHIFT" : "UNAVAILABLE";
     setKind(next); setWholeDay(next === "UNAVAILABLE"); setOvernight(false);
     setStaffId(manager ? model?.staff[0]?.id || "" : model?.viewer.id || "");
-    setStart("09:00"); setEnd("17:00"); setLabel(""); setEdit(!edit); setRemove("");
+    setStart("09:00"); setEnd("17:00"); setLabel(""); setEditorSaved(false); setEdit(true); setRemove("");
     setProblem(""); setNotice("");
   }
 
@@ -89,7 +90,7 @@ export function ShiftRoster() {
       const result = await r.json();
       if (!r.ok) throw new Error(result.error || "Unable to save. Retry this change.");
       setNotice(result.cancelled && "action" in payload && payload.action === "add" ? "This earlier entry was already cancelled." : success);
-      setEdit(false); setRemove(""); setRevision(x=>x+1);
+      if(edit){setEditorSaved(true);}else{setRevision(x=>x+1);} setRemove("");
       attempt.current = undefined;
     } catch(e) { setProblem(e instanceof Error ? e.message : "Unable to save. Retry this change."); }
     finally { busy.current = false; setSaving(false); }
@@ -109,8 +110,8 @@ export function ShiftRoster() {
     <div className="roster-title">
       <div><span className="roster-kicker"><CalendarDays size={15} aria-hidden="true"/> {t("Work week","Kaam ka hafta")}</span><h1>{manager ? t("Team shifts","Team ki shifts") : t("My shifts","Meri shifts")}</h1>
         <p>{t("Pakistan time (PKT)","Pakistan ka waqt (PKT)")}</p></div>
-      {model && <button type="button" className="roster-primary" ref={editSource} aria-controls="shift-editor" aria-expanded={edit} onClick={startEdit} disabled={saving || loading}>
-        {edit ? <X size={18}/> : <Plus size={18}/>} {edit ? t("Close","Band") : manager ? t("Add entry","Shift banayein") : t("Mark unavailable","Chhutti ka waqt")}</button>}
+      {model && <button type="button" className="roster-primary" ref={editSource} aria-haspopup="dialog" onClick={startEdit} disabled={saving || loading}>
+        <Plus size={18} aria-hidden="true"/> {manager ? t("Add entry","Shift banayein") : t("Mark unavailable","Chhutti ka waqt")}</button>}
     </div>
     <div className="roster-week surface-card">
       <div className="roster-switch">
@@ -118,20 +119,19 @@ export function ShiftRoster() {
         <div><b>{displayDay(first,"short")} – {displayDay(days[6],"short")}</b><button type="button" className="roster-today" onClick={() => move(today)} disabled={saving}>{t("Today","Aaj")}</button></div>
         <button type="button" aria-label={ui("Next week")} onClick={() => move(addDay(first,7))} disabled={saving}><ChevronRight size={20}/></button>
       </div>
-      <div className="roster-days" aria-label={ui("Select day")}>
+      <div className="roster-days" role="group" aria-label={ui("Select day")}>
         {days.map(d => <button key={d} type="button" data-day={d} aria-label={displayDay(d)} aria-pressed={day===d} disabled={saving} onClick={() => move(d)}>
           <span>{weekday(d)}</span><strong>{dayNumber(d)}</strong><span className="roster-count">{model ? count(d) : "–"}</span></button>)}
       </div>
     </div>
 
     {notice && <p className="roster-ok" role="status"><Check size={18}/>{ui(notice)}</p>}
-    {problem && <p className="roster-error" role="alert">{ui(problem)}</p>}
+    {problem && !edit && <p className="roster-error" role="alert">{ui(problem)}</p>}
 
-    {model && <OriginPanel id="shift-editor" source={editSource} open={edit} onClose={() => {if(!saving)setEdit(false);}}><form className="roster-form surface-card" onSubmit={add}>
-      <div className="roster-form-header"><h2>{displayDay(day)}</h2><button type="button" aria-label={ui("Close editor")} onClick={() => setEdit(false)} disabled={saving}><X size={20}/></button></div>
-      {manager && <div className="roster-kind" aria-label={ui("Entry type")}>
+    {model && edit && editSource.current && <OriginEditor source={editSource.current} title={displayDay(day)} busy={saving} saved={editorSaved} error={ui(problem)} onDismiss={()=>{setEdit(false);setProblem("");if(editorSaved)setRevision(x=>x+1);}}><form className="roster-form" onSubmit={add}>
+      {manager && <div className="roster-kind" role="group" aria-label={ui("Entry type")}>
         <button type="button" aria-pressed={kind==="SHIFT"} onClick={() => {setKind("SHIFT");setWholeDay(false);}} disabled={saving}><Clock size={17}/>{t("Shift","Shift")}</button>
-        <button type="button" aria-pressed={kind==="UNAVAILABLE"} onClick={() => {setKind("UNAVAILABLE");setWholeDay(true);setOvernight(false);}} disabled={saving}><CircleOff size={17}/>{t("Unavailable","Chhutti")}</button>
+        <button type="button" aria-pressed={kind==="UNAVAILABLE"} onClick={() => {setKind("UNAVAILABLE");setWholeDay(true);setOvernight(false);}} disabled={saving}><CircleOff size={17}/>{t("Unavailable","Available nahi")}</button>
       </div>}
       {manager && <label>{t("Team member","Team member")}<select value={staffId} required onChange={e=>setStaffId(e.target.value)} disabled={saving}>
         <option value="" disabled>{t("Choose a name","Naam chunein")}</option>{model.staff.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
@@ -144,9 +144,9 @@ export function ShiftRoster() {
         </div>
         <label className="roster-check"><input type="checkbox" checked={overnight} onChange={e=>setOvernight(e.target.checked)} disabled={saving}/>{t("Ends the next day","Agley din khatam")}</label>
       </>}
-      {kind==="SHIFT"&&<details className="roster-extra"><summary>{t("Add a role (optional)","Zimmedari add karein")}</summary><label>{t("Role on this shift","Shift ki zimmedari")}<input maxLength={48} value={label} placeholder={t("e.g. Counter or kitchen","Misal counter ya kitchen")} onChange={e=>setLabel(e.target.value)} disabled={saving}/></label></details>}
+      {kind==="SHIFT"&&<details className="roster-extra"><summary>{t("Add a role (optional)","Role add karein")}</summary><label>{t("Role on this shift","Shift ki role")}<input maxLength={48} value={label} placeholder={t("e.g. Counter or kitchen","Misal counter ya kitchen")} onChange={e=>setLabel(e.target.value)} disabled={saving}/></label></details>}
       <button type="submit" className="roster-primary" disabled={saving || !staffId}>{saving ? t("Saving…","Save ho raha hai…") : t("Save entry","Save karein")}</button>
-    </form></OriginPanel>}
+    </form></OriginEditor>}
 
     <div className="roster-day-head"><h2>{displayDay(day)} {day===today && <small>{t("Today","Aaj")}</small>}</h2>{model && <span><Users size={16} aria-hidden="true"/>{count(day)} {t("shifts","shifts")}</span>}</div>
     {loading ? <div className="roster-empty" role="status">{t("Opening schedule…","Schedule khul raha hai…")}</div> : !model ? <div className="roster-empty"><button className="roster-outlined" onClick={()=>setRevision(n=>n+1)}>{t("Try again","Dobara koshish")}</button></div> : <>
@@ -155,7 +155,7 @@ export function ShiftRoster() {
         <div className="roster-list">{rows.map(r=><article key={r.id} className="roster-row" data-kind={r.kind}>
           <div className="roster-glyph">{r.kind==="SHIFT" ? <Clock size={21} aria-hidden="true"/> : <CircleOff size={21} aria-hidden="true"/>}</div>
           <div className="roster-row-body"><h3>{manager ? r.name : t("You","Aap")}{!r.active&&<span className="roster-inactive">{ui("Inactive")}</span>}</h3>
-            <strong>{intervalText(r.startsAt,r.endsAt)}</strong><p>{r.kind==="UNAVAILABLE"?t("Unavailable","Chhutti"):r.label||t("Shift","Shift")}{localDay(new Date(r.startsAt))!==day&&t(" · From previous day"," · Pichlay din se")}</p></div>
+            <strong>{intervalText(r.startsAt,r.endsAt)}</strong><p>{r.kind==="UNAVAILABLE"?t("Unavailable","Available nahi"):r.label||t("Shift","Shift")}{localDay(new Date(r.startsAt))!==day&&t(" · From previous day"," · Pichlay din se")}</p></div>
           {r.canCancel&&<div className="roster-remove">{remove===r.id?<><button type="button" onClick={()=>send({action:"cancel",id:r.id},"Entry removed.")} disabled={saving} className="roster-danger">{t("Confirm remove","Hata dein")}</button><button type="button" onClick={()=>setRemove("")} disabled={saving}>{t("Keep","Rehne dein")}</button></>:<button type="button" className="roster-outlined" onClick={()=>setRemove(r.id)} disabled={saving} aria-label={ui("Remove ")+r.name+" "+intervalText(r.startsAt,r.endsAt)}>{t("Remove","Hatayein")}</button>}</div>}
         </article>)}</div>}
     </>}

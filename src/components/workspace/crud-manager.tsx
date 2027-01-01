@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Edit3, Eye, Filter, Info, Plus, Search, ShieldAlert, Trash2, X } from "lucide-react";
 import { ContactRound, MapPin, WalletCards, NotebookPen } from "lucide-react";
 import { FormDisclosure } from "./form-disclosure";
+import {useFormDialogFocus} from "./form-dialog-focus";
 import { PrintLink } from "@/components/printing/print-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -524,11 +525,13 @@ export function CrudManager({
   const basicProductKeys = new Set(["name", "salePrice", "costPrice", "stockQty", "unit"]);
   const visibleFormFields = quickProduct && !showOptional ? activeFields.filter(f => f.required || basicProductKeys.has(f.key)) : activeFields;
   const customerForm = endpoint === "/api/customers";
+  const formPanelRef = useRef<HTMLDivElement>(null);
+  useFormDialogFocus(customerForm && dialogOpen, formPanelRef, originElementRef);
   const customerExtras = [
-    {title:t("Contact details","Raabtay ki tafseel"), icon:ContactRound, keys:["phone","whatsapp","email"]},
+    {title:t("Contact details","Contact details"), icon:ContactRound, keys:["phone","whatsapp","email"]},
     {title:t("Address","Pata"), icon:MapPin, keys:["address","area","city"]},
-    {title:t("Account and loyalty","Khaata aur inaam"), icon:WalletCards, keys:["customerType","loyaltyCardNo","loyaltyPoints","preferredPaymentMethod","creditLimit","balance","openingBalance","balanceAdjustment","balanceAdjustmentReason","balanceAdjustmentNote","status"]},
-    {title:t("Notes","Mazeed baat"), icon:NotebookPen, keys:["notes"]},
+    {title:t("Account and loyalty","Account aur rewards"), icon:WalletCards, keys:["customerType","loyaltyCardNo","loyaltyPoints","preferredPaymentMethod","creditLimit","balance","openingBalance","balanceAdjustment","balanceAdjustmentReason","balanceAdjustmentNote","status"]},
+    {title:t("Notes","Notes"), icon:NotebookPen, keys:["notes"]},
   ];
   // A new required field must never disappear in an optional group.
   const customerExtraKeys = new Set(customerExtras.flatMap(group => group.keys));
@@ -918,7 +921,7 @@ export function CrudManager({
                           <label
                             key={field.key}
                             data-invalid={Boolean(error) || undefined}
-                            className={cn("crud-field", field.span === "full" && "sm:col-span-2 xl:col-span-3", field.span === "half" && "xl:col-span-2")}
+                            className={cn("crud-field", customerForm ? (field.span || field.key === "name") && "sq-form-span-full" : cn(field.span === "full" && "sm:col-span-2 xl:col-span-3",field.span === "half" && "xl:col-span-2"))}
                           >
                             <span className="crud-field-label">
                               {field.label}
@@ -1111,7 +1114,8 @@ export function CrudManager({
           <div className="crud-modal-layer" data-state={modalClosing ? "closing" : "open"} role="presentation">
             <button type="button" className="crud-modal-backdrop" data-state={modalClosing ? "closing" : "open"} aria-label={t("Close dialog")} onClick={closeDialog} />
             <div
-              className={cn("crud-modal motion-modal", mode === "closed" && detailRow && "crud-modal-details", showInvoiceBreakdown && "crud-modal-invoice-details", deleteRow && "crud-modal-confirm")}
+              ref={formPanelRef}
+              className={cn("crud-modal motion-modal", customerForm && mode !== "closed" && "focused-entry", mode === "closed" && detailRow && "crud-modal-details", showInvoiceBreakdown && "crud-modal-invoice-details", deleteRow && "crud-modal-confirm")}
               data-state={modalClosing ? "closing" : "open"}
               style={modalMotionStyle(modalOrigin)}
               role="dialog"
@@ -1122,7 +1126,7 @@ export function CrudManager({
                 <form onSubmit={submit} noValidate>
                   <div className="crud-modal-heading">
                     <div className="min-w-0">
-                      <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{mode === "edit" ? formatLegacyCopy(t, "Update {0}", rowLabel(t, activeRow)) : t(createLabel)}</p>
+                      <p id="crud-modal-title" className="text-lg font-semibold tracking-normal break-words">{mode === "edit" ? formatLegacyCopy(t, "Update {0}", rowLabel(t, activeRow)) : t(createLabel)}</p>
                       <p className="mt-1 text-sm leading-6 text-muted-foreground">{customerForm ? t("Only a name is required.","Sirf naam zaroori hai.") : quickProduct ? t("Start with the item, prices and quantity.") : t("Fill in the required fields.")}</p>
                     </div>
                     <Button type="button" variant="outline" size="icon" onClick={closeDialog} title={t("Close form")}>
@@ -1131,10 +1135,11 @@ export function CrudManager({
                   </div>
                   {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
                   <div className="crud-modal-body">
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className={cn("grid gap-3", customerForm ? "sq-form-essential" : "sm:grid-cols-2 xl:grid-cols-3")}>
                       {(customerForm ? activeFields.filter(f => f.required || !customerExtraKeys.has(f.key)) : visibleFormFields).map(renderFormField)}
                     </div>
-                    {customerForm && <div className="mt-4 grid gap-2">
+                    {customerForm && <div className="sq-form-options">
+                      <h3 className="sq-form-options-heading">{t("Optional details","Izafi tafseel")}</h3>
                       {customerExtras.map(group => {
                         const optional = activeFields.filter(f => !f.required && group.keys.includes(f.key));
                         if (!optional.length) return null;
@@ -1170,7 +1175,7 @@ export function CrudManager({
                         <Info className="size-4" />
                       </span>
                       <div className="min-w-0">
-                        <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{t("Details for")} {rowLabel(t, detailRow)}</p>
+                        <p id="crud-modal-title" className="text-lg font-semibold tracking-normal break-words">{t("Details for")} {rowLabel(t, detailRow)}</p>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("Review the full record without entering edit mode.")}</p>
                       </div>
                     </div>
@@ -1209,7 +1214,7 @@ export function CrudManager({
                         <Trash2 className="size-4" />
                       </span>
                       <div className="min-w-0">
-                        <p id="crud-modal-title" className="truncate text-lg font-semibold tracking-normal">{t(deleteVerb)} {rowLabel(t, deleteRow)}?</p>
+                        <p id="crud-modal-title" className="text-lg font-semibold tracking-normal break-words">{t(deleteVerb)} {rowLabel(t, deleteRow)}?</p>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("This action is protected and will update the record according to your role permissions.")}</p>
                       </div>
                     </div>

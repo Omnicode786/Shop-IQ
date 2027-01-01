@@ -4,8 +4,9 @@ import { formatLegacyCopy } from "@/lib/i18n/legacy-format";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, ReceiptText, UserPlus, X, Tag, ContactRound } from "lucide-react";
+import { CreditCard, ReceiptText, UserPlus, X, Tag, ContactRound, Check, Package } from "lucide-react";
 import { FormDisclosure } from "./form-disclosure";
+import {useFormDialogFocus} from "./form-dialog-focus";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,6 +44,8 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
   const closeTimer = useRef<number | null>(null);
   const originElementRef = useRef<Element | null>(null);
   const closeFromKeyboardRef = useRef<() => void>(() => {});
+  const formPanelRef = useRef<HTMLDivElement>(null);
+  useFormDialogFocus(open, formPanelRef, originElementRef);
   const [createCustomer, setCreateCustomer] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -248,12 +251,12 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
         <ModalPortal>
         <div className="crud-modal-layer" data-state={closing ? "closing" : "open"} role="presentation">
           <button type="button" className="crud-modal-backdrop" data-state={closing ? "closing" : "open"} aria-label={t("Close billing flow")} onClick={() => close()} />
-          <div className="crud-modal motion-modal billing-flow-modal" data-state={closing ? "closing" : "open"} style={modalMotionStyle(modalOrigin)} role="dialog" aria-modal="true" aria-labelledby="billing-flow-title">
+          <div ref={formPanelRef} className="crud-modal motion-modal billing-flow-modal focused-entry" data-state={closing ? "closing" : "open"} style={modalMotionStyle(modalOrigin)} role="dialog" aria-modal="true" aria-labelledby="billing-flow-title">
             <form onSubmit={submit} noValidate>
               <div className="crud-modal-heading">
                 <div className="min-w-0">
                   <p id="billing-flow-title" className="text-lg font-semibold tracking-normal">{t("Create invoice")}</p>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("Choose an item and quantity. Walk-in sales are paid in full.","Samaan aur miqdaar chunein. Walk-in bill ki poori adaigi hoti hai.")}</p>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("Choose an item and quantity. Walk-in sales are paid in full.","Item aur quantity chunein. Walk-in bill ki poori payment hoti hai.")}</p>
                 </div>
                 <Button type="button" variant="outline" size="icon" onClick={() => close()} title={t("Close billing flow")}>
                   <X className="size-4" />
@@ -261,11 +264,13 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
               </div>
               {message ? <div role="alert" className="status-message mx-5 mt-4 border-destructive/20 bg-destructive/10 text-destructive">{message}</div> : null}
               <div className="crud-modal-body">
-                <div className="grid gap-3">
+                <div className="grid gap-4">
+                  <div className="sq-form-essential">
+                  <h3 className="billing-flow-section-title"><Package size={17} aria-hidden="true"/>{t("Invoice item","Bill ka item")}</h3>
                   <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(6rem,1fr)]">
                     <label className="crud-field">
                         <span className="crud-field-label">{t("Product")} <i aria-hidden="true">*</i></span>
-                        <select id="shopiq-invoice-product" required className="form-select" value={form.productId} onChange={(event) => update("productId", event.target.value)}>
+                        <select id="shopiq-invoice-product" data-form-focus required className="form-select" value={form.productId} onChange={(event) => update("productId", event.target.value)}>
                           <option value="">{t("Choose product")}</option>
                           {products.map((product) => (
                             <option key={product.id} value={product.id}>{product.name} - {product.stockQty} {product.unit || "pcs"} {t("left")}</option>
@@ -276,12 +281,19 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
                         <Input type="number" min={1} value={form.quantity} onChange={(event) => update("quantity", event.target.value)} />
                       </label>
                   </div>
-                  <FormDisclosure icon={UserPlus} title={t("Customer","Gahak")}
-                    hint={createCustomer ? form.customerName || t("New customer","Naya gahak") : customers.find(c=>c.id===form.customerId)?.name || t("Walk-in customer")}
+                  </div>
+                  <div className="billing-total-card" aria-live="polite" aria-atomic="true">
+                    <span>{t("Total")}</span><strong>{money(total)}</strong>
+                    <small>{!selectedProduct ? t("Choose an item to see the total", "Total dekhne ke liye item chunein") : isWalkInCustomer ? t("Walk-in paid on spot") : due > 0 ? formatLegacyCopy(t, "{0} due", money(due)) : t("Fully paid")}</small>
+                  </div>
+                  <div className="sq-form-options">
+                  <h3 className="sq-form-options-heading">{t("Optional details","Extra details")}</h3>
+                  <FormDisclosure icon={UserPlus} title={t("Customer","Customer")}
+                    hint={createCustomer ? form.customerName || t("New customer","Naya customer") : customers.find(c=>c.id===form.customerId)?.name || t("Walk-in customer")}
                     defaultOpen={Boolean(form.customerId || createCustomer)} revealError={Boolean(message && createCustomer && !form.customerName.trim())}>
                     <div className="grid gap-3 sm:col-span-2"><div className="billing-toggle">
-                      <button type="button" data-active={!createCustomer || undefined} onClick={() => setCreateCustomer(false)}>{t("Select existing")}</button>
-                      <button type="button" data-active={createCustomer || undefined} onClick={() => setCreateCustomer(true)}>{t("Create new")}</button>
+                      <button type="button" aria-pressed={!createCustomer} data-active={!createCustomer || undefined} onClick={() => setCreateCustomer(false)}>{!createCustomer && <Check size={15} aria-hidden="true"/>}{t("Select existing")}</button>
+                      <button type="button" aria-pressed={createCustomer} data-active={createCustomer || undefined} onClick={() => setCreateCustomer(true)}>{createCustomer && <Check size={15} aria-hidden="true"/>}{t("Create new")}</button>
                     </div>
                     {createCustomer ? (
                       <div className="grid gap-3 sm:grid-cols-1">
@@ -289,7 +301,7 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
                           <span className="crud-field-label">{t("Customer name")} <i aria-hidden="true">*</i></span>
                           <Input value={form.customerName} onChange={(event) => update("customerName", event.target.value)} placeholder={t("Customer name")} />
                         </label>
-                        <FormDisclosure icon={ContactRound} title={t("Contact details","Raabtay ki tafseel")} defaultOpen={Boolean(form.customerPhone || form.customerArea)}><label className="crud-field">
+                        <FormDisclosure icon={ContactRound} title={t("Contact details","Contact details")} defaultOpen={Boolean(form.customerPhone || form.customerArea)}><label className="crud-field">
                           <span className="crud-field-label">{t("Phone","Phone number")}</span>
                           <Input value={form.customerPhone} onChange={(event) => update("customerPhone", event.target.value)} placeholder="03xx..." inputMode="tel" />
                         </label><label className="crud-field ">
@@ -310,7 +322,7 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
                       </label>
                     )}</div>
                   </FormDisclosure>
-                  <FormDisclosure icon={CreditCard} title={t("Payment","Adaigi")}
+                  <FormDisclosure icon={CreditCard} title={t("Payment","Payment")}
                     hint={t(({CASH:"Cash",CARD:"Card",BANK_TRANSFER:"Bank transfer",JAZZCASH:"JazzCash",EASYPAISA:"EasyPaisa",CHEQUE:"Cheque",OTHER:"Other"} as Record<string,string>)[form.paymentMethod] || "Cash")}
                     defaultOpen={form.paymentMethod !== "CASH" || !isWalkInCustomer}>
                     <label className="crud-field">
@@ -337,7 +349,7 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
                         </select>
                       </label>
                   </FormDisclosure>
-                  <FormDisclosure icon={Tag} title={t("Discount, channel and notes","Riayat, zariya aur note")}
+                  <FormDisclosure icon={Tag} title={t("Discount, channel and notes","Discount, sale type aur notes")}
                     hint={discount ? money(discount) : undefined} defaultOpen={Boolean(discount || form.notes || form.channel !== "POS")}>
                     <label className="crud-field">
                         <span className="crud-field-label">{t("Discount")}</span>
@@ -354,11 +366,7 @@ export function BillingFlow({ customers, products, canCreate }: { customers: Cus
                         <Textarea value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder={t("Optional invoice note")} />
                       </label>
                   </FormDisclosure>
-                  <div className="billing-total-card">
-                        <span>{t("Total")}</span>
-                        <strong>{money(total)}</strong>
-                        <small>{isWalkInCustomer ? t("Walk-in paid on spot") : due > 0 ? formatLegacyCopy(t, "{0} due", money(due)) : t("Fully paid")}</small>
-                      </div>
+                  </div>
                 </div>
               </div>
               <div className="crud-modal-footer">

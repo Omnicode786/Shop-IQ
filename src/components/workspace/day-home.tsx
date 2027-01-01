@@ -20,7 +20,7 @@ export async function DayHome() {
       prisma.restaurantDish.count({ where: { shopId, active:true } })
     ]);
     signals = [
-      {label:"Open kitchen tickets",urdu:"Jari order",value:orders,icon:"kitchen",href:"restaurant?view=kitchen"},
+      {label:"Open kitchen tickets",urdu:"Pending orders",value:orders,icon:"kitchen",href:"restaurant?view=kitchen"},
       {label:"Dishes on the menu",urdu:"Menu ke khanay",value:dishes,icon:"menu",href:"restaurant?view=menu"}
     ];
   } else {
@@ -30,8 +30,8 @@ export async function DayHome() {
       prisma.invoice.count({where:{shopId, status:{notIn:["CANCELLED","DRAFT"]},invoiceDate:range, ...(user.role==="STAFF" ? { createdById:user.id } : {})}}),lowStock]);
     signals = [
       warehouse ? {label:"Stock movements today",urdu:"Aaj ki stock entries",value:count,icon:"transfer",href:"warehouse"}
-        : {label:user.role==="STAFF" ? "Your bills today" : "Bills today",urdu:user.role==="STAFF" ? "Aaj ke aapke bill" : "Aaj ke bill",value:count,icon:"bills",href:"billing?period=today"},
-      {label:"Items running low",urdu:"Kam hota maal",value:low,icon:"stock",href:user.role === "STAFF" ? "products?stock=low" : "restock"}
+        : {label:user.role==="STAFF" ? "Your bills today" : "Bills today",urdu:user.role==="STAFF" ? "Aaj ke aap ke bills" : "Aaj ke bills",value:count,icon:"bills",href:"billing?period=today"},
+      {label:"Items running low",urdu:"Stock kam hai",value:low,icon:"stock",href:user.role === "STAFF" ? "products?stock=low" : "restock"}
     ];
   }
   return <BusinessHome kind={kind} role={user.role} firstName={user.name.trim().split(/\s+/)[0]} signals={signals}

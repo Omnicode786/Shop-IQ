@@ -28,8 +28,8 @@ test("both report languages render all four pages while keeping source data and 
     const report=await extract(Buffer.from(bytes));
     assert.equal(report.numpages,4);
     for(const literal of ["Receipt Goods","Stock","Customer","Invoice","Notes","Suppliers","ZZ-071","SKU-011","PKR 2,480","PKR 80"]) assert.ok(report.text.includes(literal),literal);
-    const romans=["Bikri ki PDF report","Hisaab ek nazar mein","Raqam ki aamad aur kharch","Kam stock wala samaan","Taaza record","Naqad","Safha 4","Kuch ada hua"];
-    const english=["Sales PDF Report","Executive reading","Financial movement","Low stock watchlist","Recent Records","CASH","Page 4","PARTIAL"];
+    const romans=["Sales ki PDF report","Hisaab ek nazar mein","Paisay aaye aur gaye","Kam stock walay items","Pichlay records","Kuch payment hui"];
+    const english=["Sales PDF Report","Executive reading","Financial movement","Low stock watchlist","Recent Records","PARTIAL"];
     for(const term of (lang==="en"?english:romans)) assert.ok(report.text.includes(term),term);
     for(const term of (lang==="en"?romans:english)) assert.ok(!report.text.includes(term),term);
   }

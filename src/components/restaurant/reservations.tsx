@@ -1,9 +1,10 @@
 "use client";
+import { OriginEditor } from "@/components/workspace/origin-editor";
 import { useOriginConfirm } from "@/components/workspace/origin-confirm";
 import { useDisplayLanguage } from "@/components/workspace/display-language";
 import { useDiningWords } from "./words";
 import { useState, useRef } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
 export type Booking = {
   id: string;
   guest: string;
@@ -16,13 +17,15 @@ export type Booking = {
 type Props = {
   bookings: Booking[];
   busy: boolean;
+  error?: string;
   send: (cmd: unknown, msg: string, onSaved?: () => void) => Promise<void>;
 };
-export function Reservations({ bookings, busy, send }: Props) {
+export function Reservations({ bookings, busy, error, send }: Props) {
   const {t:ui} = useDisplayLanguage();
   const { word } = useDiningWords();
   const { t } = useDisplayLanguage();
   const { ask, confirmation } = useOriginConfirm();
+  const [source,setSource]=useState<HTMLElement|null>(null),[saved,setSaved]=useState(false);
   const [guest, G] = useState("");
   const [table, T] = useState("");
   const [party, P] = useState("2");
@@ -44,19 +47,13 @@ export function Reservations({ bookings, busy, send }: Props) {
     const sig = JSON.stringify(data);
     if (ref.current?.sig !== sig) ref.current = { sig, key: crypto.randomUUID() };
     void send({ ...data, requestKey: ref.current.key }, "Table booked.", () => {
-      G("");
-      T("");
-      A("");
       ref.current = undefined;
+      setSaved(true);
     });
   }
   return (
-    <><details>
-      <summary>
-        <CalendarDays size={16} />
-        {word("Table bookings")}
-      </summary>
-      <div className="rk-fields">
+    <><header><h2 className="rk-booking-heading"><CalendarDays size={19} aria-hidden="true"/> {word("Table bookings")}</h2><button type="button" className="rk-main" onClick={e=>{setSaved(false);setSource(e.currentTarget)}}><Plus size={17} aria-hidden="true"/>{word("Book table")}</button></header>
+      {source&&<OriginEditor source={source} title={word("Book table")} busy={busy} saved={saved} error={error?ui(error):undefined} className="rk-editor-surface rk-reservations" onDismiss={()=>{if(saved){G("");T("");A("");}setSource(null);setSaved(false);}}><div className="rk-fields">
         <label>
           {ui("Guest name")}<input value={guest} maxLength={80} onChange={(e) => G(e.target.value)} />
         </label>
@@ -77,7 +74,7 @@ export function Reservations({ bookings, busy, send }: Props) {
             <option value="120">{ui("2 hours")}</option>
           </select>
         </label>
-        <button
+        <button className="rk-main"
           disabled={
             busy || !guest.trim() || !table.trim() || !at || !Number.isInteger(+party) || +party < 1 || +party > 100
           }
@@ -85,10 +82,10 @@ export function Reservations({ bookings, busy, send }: Props) {
         >
           {word("Book table")}
         </button>
-      </div>
+      </div></OriginEditor>}
       {!bookings.length && <small>{ui("No upcoming bookings.")}</small>}
       {bookings.map((b) => (
-        <div key={b.id} className="rk-row">
+        <div key={b.id} className="rk-booking-row rk-row">
           <span>
             <strong>
               {ui("Table")} {b.tableKey} · {b.guest}
@@ -103,7 +100,7 @@ export function Reservations({ bookings, busy, send }: Props) {
               })}{" "}
               · {b.party} {ui("guests")}</small>
           </span>
-          <button
+          <div className="rk-row-actions"><button
             disabled={busy}
             onClick={() =>
               send(
@@ -117,14 +114,14 @@ export function Reservations({ bookings, busy, send }: Props) {
           {b.state === "BOOKED" && (
             <button
               disabled={busy}
-              onClick={e => ask(e.currentTarget, t("Cancel this booking?", "Booking khatam karein?"),
+              onClick={e => ask(e.currentTarget, t("Cancel this booking?", "Yeh booking cancel karein?"),
                 b.guest + " · " + word("Table") + " " + b.tableKey, t("Cancel booking","Booking khatam karein"),
                 () => { void send({ action:"bookingState", id:b.id, state:"CANCELLED" }, "Booking cancelled."); })}
             >
               {ui("Cancel")}</button>
-          )}
+          )}</div>
         </div>
       ))}
-    </details>{confirmation}</>
+    {confirmation}</>
   );
 }

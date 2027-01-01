@@ -38,7 +38,7 @@ with sync_playwright() as play:
         page.get_by_role("button",name=re.compile(r"^TweakCN Claymorphism",re.I)).click()
         page.wait_for_function("document.documentElement.dataset.shadcnTheme==='tweakcn-claymorphism' && document.documentElement.dataset.uiMode==='classic'")
     # Prime pages so development transpilation isn't mistaken for a slow interaction.
-    page.goto("/admin/restaurant?view=menu"); main=page.locator(".rk"); expect(main.locator("summary").filter(has_text="Add a dish")).to_be_visible()
+    page.goto("/admin/restaurant?view=menu"); main=page.locator(".rk"); expect(main.get_by_role("button",name="Add a dish",exact=True)).to_be_visible()
     page.goto("/admin/dashboard"); expect(page.locator(".sq-home a.sq-primary")).to_be_visible()
     opener=page.get_by_role("button",name="More",exact=True); opener.focus()
     button_box=opener.bounding_box(); assert button_box
@@ -58,18 +58,18 @@ with sync_playwright() as play:
     page.go_back(); expect(card).to_be_visible()
     page.wait_for_function("flights.some(x=>x.phase==='return' && x.tag==='A')")
     print("PASS dashboard card → restaurant header → native Back returns to original card",flush=True)
-    card.click(); expect(main).to_be_visible(); editor=main.locator("details").filter(has=page.get_by_placeholder("Chicken biryani")).first
+    card.click(); expect(main).to_be_visible(); editor=page.locator("dialog.sq-origin-editor")
     dish="Motion QA "+uuid.uuid4().hex[:8]
-    editor.locator(":scope > summary").click()
+    main.get_by_role("button",name="Add a dish",exact=True).click()
     editor.get_by_label("Dish name").fill(dish);editor.get_by_label("Price · Rs").fill("150")
-    editor.get_by_role("button",name="Save dish").click();expect(main.get_by_text("Dish added.",exact=True)).to_be_visible()
+    editor.get_by_role("button",name="Save dish").click();expect(main.get_by_text("Dish added.",exact=True)).to_be_visible();expect(editor).not_to_be_visible()
     row=main.locator(".rk-row").filter(has_text=dish);edit=row.get_by_role("button",name="Edit",exact=True);edit.click()
     expect(editor.get_by_label("Dish name")).to_have_value(dish)
-    editor.get_by_role("button",name="Cancel edit").click();expect(edit).to_be_focused()
+    editor.get_by_role("button",name="Cancel",exact=True).click();expect(edit).to_be_focused()
     print("PASS dish editor opens from correct row and returns focus to that same row",flush=True)
     main.get_by_role("link",name="New order",exact=True).click()
     main.get_by_role("button",name="Add "+dish,exact=True).click()
-    main.get_by_role("button",name="Send to kitchen").click();expect(main.get_by_text("Sent to the kitchen.",exact=True)).to_be_visible()
+    page.get_by_role("button",name="Send to kitchen").click();expect(main.get_by_text("Sent to the kitchen.",exact=True)).to_be_visible()
     main.get_by_role("link",name="Kitchen",exact=True).click()
     ticket=main.locator(".rk-ticket").filter(has_text=dish); ticket.get_by_role("button",name="Start cooking").click()
     ticket.get_by_role("button",name="Mark ready").click()

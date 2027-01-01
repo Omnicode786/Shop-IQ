@@ -16,7 +16,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       variant="outline"
       size="icon"
       onClick={toggleTheme}
-      aria-label={isDark ? t("Switch to light mode", "Halka rang karein") : t("Switch to dark mode", "Gehra rang karein")}
+      aria-label={isDark ? t("Switch to light mode", "Light mode karein") : t("Switch to dark mode", "Dark mode karein")}
       className={className}
     >
       {isDark ? <SunMedium className="h-4 w-4" /> : <MoonStar className="h-4 w-4" />}

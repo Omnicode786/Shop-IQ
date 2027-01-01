@@ -4,12 +4,12 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { ChefHat, CircleCheck, CircleX, ReceiptText, ClipboardList, BookOpen, Utensils, Clock, Plus, ArrowRight, Share2 } from "lucide-react";
+import { ChefHat, CircleCheck, CircleX, ReceiptText, ClipboardList, BookOpen, Utensils, Clock, Plus, ArrowRight, Share2, ShoppingBag, Check, Pencil } from "lucide-react";
 import { Reservations, type Booking } from "./reservations";
 import { Cart, type Row, type Dish } from "./cart";
 import { formatRs, type State, type Recipe, type Modifier } from "@/lib/restaurant/menu";
 import { PrintLink } from "@/components/printing/print-link";
-import { closeDetails, openFrom } from "@/components/workspace/origin-motion";
+import { OriginEditor } from "@/components/workspace/origin-editor";
 import { useOriginConfirm } from "@/components/workspace/origin-confirm";
 import { useDisplayLanguage } from "@/components/workspace/display-language";
 import { useDiningWords } from "./words";
@@ -108,7 +108,9 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
   const attempt = useRef<{ signature: string; key: string } | null>(null);
   const uncertain = useRef(false);
   const [edit, setEdit] = useState("");
-  const dishEditor = useRef<HTMLDetailsElement>(null);
+  const [dishSource, setDishSource] = useState<HTMLElement|null>(null);
+  const [dishSaved, setDishSaved] = useState(false);
+  const [dishSection,setDishSection]=useState<"details"|"recipe">("details");
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [recipe, setRecipe] = useState<Recipe>([]);
@@ -197,12 +199,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
       { action: "dish", ...(edit ? { id: edit } : {}), name: name.trim(), pricePaisa: amount, recipe, modifiers: mods },
       edit ? "Dish updated." : "Dish added.",
       () => {
-        if (dishEditor.current) closeDetails(dishEditor.current, true);
-        setEdit("");
-        setName("");
-        setPrice("");
-        setRecipe([]);
-        setMods([]);
+        setDishSaved(true);
       }
     );
   }
@@ -228,8 +225,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
         <ul>
           {t.lines.map((l, i) => (
             <li key={i}>
-              <b>{l.quantity} ×</b> {l.name}
-              {l.modifier && " · " + l.modifier}
+              <b>{l.quantity} ×</b><span>{l.name}{l.modifier && <small>{l.modifier}</small>}</span>
             </li>
           ))}
         </ul>
@@ -243,13 +239,13 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                 const commit = () => { void send({ action:"move", id:t.id, state:advance[0] }, title[advance[0]]); };
                 if (t.state === "REQUESTED" && t.tableLabel) {
                   ask(e.currentTarget, word("Accept order"),
-                    local("Verify this request came from table ", "Tasdeeq karein ke darkhwast is mez se aayi hai: ") + t.tableLabel,
+                    local("Verify this request came from table ", "Confirm karein ke request is table se aayi hai: ") + t.tableLabel,
                     word("Accept order"), commit);
                 } else if (advance[0] === "CLOSED") {
                   ask(e.currentTarget, word("Cash received"),
-                    local("Confirm you received ", "Tasdeeq karein ke aap ko ") + formatRs(t.totalPaisa) +
-                      local(" in cash. This records the sale and a cash payment.", " naqad mil gaye. Is se sale aur adaigi darj hogi."),
-                    local("Record cash payment", "Naqad adaigi darj karein"), commit);
+                    local("Confirm you received ", "Confirm karein ke aap ko ") + formatRs(t.totalPaisa) +
+                      local(" in cash. This records the sale and a cash payment.", " cash mil gaye. Is se sale aur payment save hogi."),
+                    local("Record cash payment", "Cash payment save karein"), commit);
                 } else commit();
               }}
             >
@@ -260,7 +256,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             <button
               disabled={busy}
               onClick={e => ask(e.currentTarget, local("Decline ticket?", "Order mana karein?"),
-                local("No stock or payment will be recorded.", "Koi stock ya adaigi darj nahi hogi."), word("Decline"),
+                local("No stock or payment will be recorded.", "Koi stock ya payment save nahi hogi."), word("Decline"),
                 () => { void send({ action:"move", id:t.id, state:"DECLINED" }, "Ticket declined."); })}
             >
               {word("Decline")}
@@ -317,25 +313,20 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
       {!data && !error && <p>{ui("Opening counter…")}</p>}
       {data && section === "orders" && (
         <section className="rk-panel surface-card">
-          <header>
-            <h2>{word("New order")}</h2>
-            <small>{word("Choose dishes, then send to kitchen.")}</small>
-          </header>
-          <div className="rk-fields">
-            <label>
-              {word("Order type")}
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="TAKEAWAY">{word("Takeaway")}</option>
-                <option value="DINE_IN">{word("Dine in")}</option>
-              </select>
-            </label>
-            {kind === "DINE_IN" && (
-              <label>
-                {ui("Table")}<input maxLength={24} placeholder={ui("e.g. 4")} value={table} onChange={(e) => setTable(e.target.value)} />
-              </label>
-            )}
+          <header><h2>{word("New order")}</h2><small>{word("Choose dishes, then send to kitchen.")}</small></header>
+          <div className="rk-order-mode">
+            <fieldset className="rk-mode"><legend>{word("Order type")}</legend><div>
+              <label><input type="radio" name="order-kind" value="TAKEAWAY" checked={kind==="TAKEAWAY"} onChange={()=>setKind("TAKEAWAY")}/><ShoppingBag size={17} aria-hidden="true"/>{word("Takeaway")}<Check className="rk-mode-check" size={16} aria-hidden="true"/></label>
+              <label><input type="radio" name="order-kind" value="DINE_IN" checked={kind==="DINE_IN"} onChange={()=>setKind("DINE_IN")}/><Utensils size={17} aria-hidden="true"/>{word("Dine in")}<Check className="rk-mode-check" size={16} aria-hidden="true"/></label>
+            </div></fieldset>
+            {kind==="DINE_IN" && <label>{ui("Table")}<input maxLength={24} placeholder={ui("e.g. 4")} value={table} onChange={e=>setTable(e.target.value)}/></label>}
           </div>
-          <Cart rows={cart} onChange={setCart} menu={data.menu} />
+          <Cart stickyCheckout rows={cart} onChange={setCart} menu={data.menu} actions={<>
+            <button className="rk-main" disabled={busy||!cart.length||(kind==="DINE_IN"&&!table.trim())} onClick={addTicket}><ChefHat size={18}/>{word("Send to kitchen")}</button>
+            {uncertain.current && !busy && error && <button onClick={e=>ask(e.currentTarget, local("Send again?", "Phir bhejein?"),
+                local("Only reset this attempt if the kitchen did not receive the order.", "Sirf tab dobara try karein jab kitchen ko order nahi mila."),
+                local("Kitchen has no order", "Kitchen ko order nahi mila"), ()=>{attempt.current=null;uncertain.current=false;setError("");})}>{ui("I checked the kitchen board")}</button>}
+          </>}>
           <details>
             <summary>{word("Customer & loyalty")}</summary>
             <label>
@@ -350,29 +341,10 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             </label>
             <small>{ui("Link a customer to their receipt. Opted-in customers can earn visit stamps.")}</small>
           </details>
-          <Reservations bookings={data.bookings} busy={busy} send={send} />
-          <button
-            className="rk-main"
-            disabled={busy || !cart.length || (kind === "DINE_IN" && !table.trim())}
-            onClick={addTicket}
-          >
-            <ChefHat size={18} />
-            {word("Send to kitchen")}
-          </button>
-          {uncertain.current && !busy && error && (
-            <button
-              onClick={e => ask(e.currentTarget, local("Send again?", "Dobara bhejein?"),
-                local("Only reset this attempt if the kitchen did not receive the order.", "Sirf tab dobara koshish karein jab kitchen ko order na mila ho."),
-                local("Kitchen has no order", "Kitchen ko order nahi mila"), () => {
-                  attempt.current = null;
-                  uncertain.current = false;
-                  setError("");
-                })}
-            >
-              {ui("I checked the kitchen board")}</button>
-          )}
+          </Cart>
         </section>
       )}
+      {data && section === "orders" && <section className="rk-panel surface-card rk-reservations"><Reservations bookings={data.bookings} busy={busy} error={error} send={send}/></section>}
       {data && section === "kitchen" && (
         <section className="rk-panel surface-card">
           <header>
@@ -380,6 +352,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
             <small>
               <Clock size={14} /> {ui("Refreshes every 10 seconds")}</small>
           </header>
+          <div className="rk-kitchen-meta" aria-label={ui("Kitchen board")}>{(["REQUESTED","QUEUED","COOKING","READY"] as const).map(state=><div key={state} className="rk-kitchen-count"><span>{word(title[state])}</span><b>{data.tickets.filter(ticket=>ticket.state===state).length}</b></div>)}</div>
           {data.tickets.length ? (
             <div className="rk-grid">{data.tickets.map(card)}</div>
           ) : (
@@ -397,16 +370,16 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
       )}
       {data && section === "menu" && (
         <section className="rk-panel surface-card">
-          <header>
-            <h2>{ui("Menu")}</h2>
-            <small>{data.menu.filter((d) => d.active).length} {ui("dishes available")}</small>
+          <header className="rk-menu-head"><div><h2>{ui("Menu")}</h2><small>{data.menu.filter(d=>d.active).length} {data.menu.filter(d=>d.active).length===1?ui("dish available","dish available"):ui("dishes available")}</small></div>
+            {data.manager&&<button type="button" className="rk-main" onClick={e=>{setDishSection("details");setEdit("");setName("");setPrice("");setRecipe([]);setMods([]);setDishSaved(false);setError("");setDishSource(e.currentTarget)}}><Plus size={17} aria-hidden="true"/>{word("Add a dish")}</button>}
           </header>
-          {data.manager && (
-            <details ref={dishEditor}>
-              <summary>
-                <Plus size={15} /> {word(edit ? "Edit dish" : "Add a dish")}
-              </summary>
-              <div className="rk-fields">
+          {data.manager && <>
+            {dishSource&&<OriginEditor source={dishSource} title={word(edit?"Edit dish":"Add a dish")} busy={busy} saved={dishSaved} error={error?ui(error):undefined} className="rk-editor-surface" onDismiss={()=>{setDishSource(null);setDishSaved(false);setEdit("");setName("");setPrice("");setRecipe([]);setMods([]);setError("");}}>
+              <div className="rk-editor-tabs" aria-label={ui("Dish setup","Dish setup")}>
+                <button type="button" aria-pressed={dishSection==="details"} onClick={()=>setDishSection("details")}>{ui("Name & price","Naam aur price")}</button>
+                <button type="button" aria-pressed={dishSection==="recipe"} onClick={()=>setDishSection("recipe")}>{ui("Recipe & extras","Recipe aur extras")}</button>
+              </div>
+              <div hidden={dishSection!=="details"} className="rk-fields">
                 <label>
                   {ui("Dish name")}<input
                     maxLength={80}
@@ -421,16 +394,17 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                     min=".01"
                     max="100000"
                     step=".01"
+                    placeholder="0.00"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                   />
                 </label>
               </div>
-              <details>
-                <summary>{word("Ingredients per serving")}</summary>
+              <div hidden={dishSection!=="recipe"}><section>
+                <h3 className="sq-editor-section">{word("Ingredients per serving")}</h3>
                 <small>{ui("Use your stock unit, e.g. grams for rice. Stock reduces when cooking starts.")}</small>
-                <div className="rk-fields">
-                  <select aria-label={ui("Ingredient")} value={ingredient} onChange={(e) => setIngredient(e.target.value)}>
+                <div className="rk-fields rk-recipe-fields">
+                  <label>{ui("Ingredient","Ingredient")}<select aria-label={ui("Ingredient")} value={ingredient} onChange={(e) => setIngredient(e.target.value)}>
                     <option value="">{ui("Choose ingredient")}</option>
                     {data.ingredients
                       .filter((i) => !recipe.some((r) => r.productId === i.id))
@@ -439,15 +413,15 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                           {i.name} ({i.unit})
                         </option>
                       ))}
-                  </select>
-                  <input
+                  </select></label>
+                  <label>{ui("Units per serving","Har serving ke units")}<input
                     aria-label={ui("Units per serving")}
                     type="number"
                     min="1"
                     max="100000"
                     value={units}
                     onChange={(e) => setUnits(e.target.value)}
-                  />
+                  /></label>
                   <button
                     disabled={
                       !ingredient || !Number.isInteger(+units) || +units < 1 || +units > 100000 || recipe.length >= 25
@@ -464,25 +438,25 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                   <button key={r.productId} onClick={() => setRecipe(recipe.filter((x) => x !== r))}>
                     {data.ingredients.find((i) => i.id === r.productId)?.name} × {r.units} {ui("· remove")}</button>
                 ))}
-              </details>
-              <details>
-                <summary>{word("Optional add-ons")}</summary>
-                <div className="rk-fields">
-                  <input
+              </section>
+              <section>
+                <h3 className="sq-editor-section">{word("Optional add-ons")}</h3>
+                <div className="rk-fields rk-recipe-fields">
+                  <label>{ui("Option name","Option ka naam")}<input
                     aria-label={ui("Option name")}
                     placeholder={ui("Extra chutney")}
                     value={opt}
                     maxLength={30}
                     onChange={(e) => setOpt(e.target.value)}
-                  />
-                  <input
+                  /></label>
+                  <label>{ui("Additional price in rupees","Extra price (Rs)")}<input
                     aria-label={ui("Additional price in rupees")}
                     type="number"
                     min="0"
                     step=".01"
                     value={cost}
                     onChange={(e) => setCost(e.target.value)}
-                  />
+                  /></label>
                   <button
                     disabled={
                       !opt.trim() ||
@@ -504,29 +478,17 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                   <button key={m.name} onClick={() => setMods(mods.filter((x) => x !== m))}>
                     {m.name} {ui("· remove")}</button>
                 ))}
-              </details>
-              <button className="rk-main" disabled={busy || !name.trim() || !(+price > 0)} onClick={menuForm}>
+              </section></div>
+              <div className="rk-edit-actions"><button className="rk-main" disabled={busy || !name.trim() || !(+price > 0)} onClick={menuForm}>
                 {ui("Save dish")}</button>
-              {edit && (
-                <button
-                  onClick={() => {
-                    if (dishEditor.current) closeDetails(dishEditor.current, true);
-                    setEdit("");
-                    setName("");
-                    setPrice("");
-                    setRecipe([]);
-                    setMods([]);
-                  }}
-                >
-                  {ui("Cancel edit")}</button>
-              )}
-            </details>
-          )}
+              </div>
+            </OriginEditor>}
+          </>}
           <div>
             {data.menu.map((d) => (
-              <div key={d.id} className="rk-row">
-                <strong>{d.name}</strong>
-                <span>{formatRs(d.pricePaisa)}</span>
+              <div key={d.id} className="rk-menu-row rk-row">
+                <div className="rk-meal"><span className="rk-dish-mark"><Utensils size={18} aria-hidden="true"/></span><div><strong>{d.name}</strong><small>{formatRs(d.pricePaisa)} · <span data-active={d.active!==false} className="rk-meal-status">{d.active===false?ui("Paused","Pause hai"):ui("Available","Available")}</span></small></div></div>
+                <div className="rk-row-actions">
                 {data.manager && (
                   <button
                     disabled={busy}
@@ -536,16 +498,16 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                       setPrice(String(d.pricePaisa / 100));
                       setRecipe(d.recipe ?? []);
                       setMods(d.modifiers);
-                      if (dishEditor.current) {
-                        openFrom(dishEditor.current, e.currentTarget);
-                        dishEditor.current.querySelector("input")?.focus({ preventScroll: true });
-                      }
+                      setDishSaved(false);
+                      setDishSection("details");
+                      setError("");
+                      setDishSource(e.currentTarget);
                     }}
                   >
-                    {ui("Edit")}</button>
+                    <Pencil size={15} aria-hidden="true"/>{ui("Edit")}</button>
                 )}
                 {data.manager && (
-                  <button
+                  <button className="rk-availability"
                     disabled={busy}
                     onClick={() =>
                       send(
@@ -557,6 +519,7 @@ export default function Restaurant({ role }: { role: "admin" | "staff" }) {
                     {d.active ? ui("Pause") : ui("Make available")}
                   </button>
                 )}
+                </div>
               </div>
             ))}
           </div>

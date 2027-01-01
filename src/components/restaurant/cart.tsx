@@ -1,8 +1,9 @@
 "use client";
 import {useDisplayLanguage} from "@/components/workspace/display-language";
 import { useDiningWords } from "./words";
-import { useState } from "react";
-import { Plus, Minus, Utensils, ShoppingBag } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Plus, Minus, Utensils, ShoppingBag, Search } from "lucide-react";
+import { createPortal } from "react-dom";
 import { formatRs, type Modifier, type Recipe } from "@/lib/restaurant/menu";
 export type Dish = {
   id: string;
@@ -20,11 +21,29 @@ export function describe(menu: Dish[], row: Row) {
     price: (dish?.pricePaisa ?? 0) + (dish?.modifiers.find((x) => x.name === row.modifier)?.extraPaisa ?? 0)
   };
 }
-export function Cart({ menu, rows, onChange }: { menu: Dish[]; rows: Row[]; onChange: (r: Row[]) => void }) {
+export function Cart({ menu, rows, onChange, actions, children, stickyCheckout=false }: { menu: Dish[]; rows: Row[]; onChange: (r: Row[]) => void; actions?: ReactNode; children?: ReactNode; stickyCheckout?:boolean }) {
   const {t:ui} = useDisplayLanguage();
   const { word } = useDiningWords();
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
+  const [mobileBottom,setMobileBottom]=useState<number|null>(null);
+  useEffect(()=>{
+    if(!stickyCheckout)return;
+    const mq=window.matchMedia("(max-width:900px)");
+    const nav=document.querySelector<HTMLElement>(".sq-tabs");
+    const measure=()=>{
+      if(!mq.matches){setMobileBottom(null);return;}
+      setMobileBottom(nav?.getBoundingClientRect().height??0);
+    };
+    const observer=new ResizeObserver(measure);
+    if(nav)observer.observe(nav);
+    mq.addEventListener("change",measure);
+    measure();
+    return()=>{observer.disconnect();mq.removeEventListener("change",measure);};
+  },[stickyCheckout]);
+  const mobile=mobileBottom!==null&&rows.length>0&&Boolean(actions);
+  const amount=formatRs(rows.reduce((s,r)=>s+describe(menu,r).price*r.quantity,0));
+
   function alter(dishId: string, modifier: string | undefined, qty: number) {
     const i = rows.findIndex((x) => x.dishId === dishId && x.modifier === modifier);
     if (i < 0) {
@@ -39,9 +58,10 @@ export function Cart({ menu, rows, onChange }: { menu: Dish[]; rows: Row[]; onCh
   }
   return (
     <div className="rk-cart">
-      <section>
-        <label className="rk-label">
+      <section className="rk-catalog">
+        <label className="rk-label rk-search">
           {word("Find a dish")}
+          <Search size={18} aria-hidden="true"/>
           <input
             aria-label={ui("Find a dish")}
             placeholder="Biryani, chai…"
@@ -54,7 +74,7 @@ export function Cart({ menu, rows, onChange }: { menu: Dish[]; rows: Row[]; onCh
             .filter((d) => d.active !== false && d.name.toLowerCase().includes(query.trim().toLowerCase()))
             .map((d) => (
               <article className="rk-dish" key={d.id}>
-                <Utensils size={18} aria-hidden />
+                <span className="rk-dish-mark"><Utensils size={17} aria-hidden="true"/></span>
                 <strong>{d.name}</strong>
                 {d.modifiers.length > 0 && (
                   <select
@@ -76,7 +96,7 @@ export function Cart({ menu, rows, onChange }: { menu: Dish[]; rows: Row[]; onCh
                   aria-label={ui("Add ") + d.name}
                 >
                   <Plus size={16} />
-                  {formatRs(d.pricePaisa + (d.modifiers.find((m) => m.name === choices[d.id])?.extraPaisa ?? 0))}
+                  <span className="rk-price">{formatRs(d.pricePaisa + (d.modifiers.find((m) => m.name === choices[d.id])?.extraPaisa ?? 0))}</span>
                 </button>
               </article>
             ))}
@@ -86,16 +106,15 @@ export function Cart({ menu, rows, onChange }: { menu: Dish[]; rows: Row[]; onCh
         )}
       </section>
       <section className="rk-basket">
-        <h3>
-          <ShoppingBag size={19} /> {word("Your order")}
-        </h3>
-        {!rows.length && <p className="rk-note">{word("Tap a dish to add it here.")}</p>}
+        <header><h3><ShoppingBag size={19} aria-hidden="true"/> {word("Your order")}</h3><span className="rk-count" aria-label={ui("Items","Items")}>{rows.reduce((sum, r) => sum + r.quantity, 0)}</span></header>
+        {!rows.length && <p className="rk-empty-basket">{word("Tap a dish to add it here.")}</p>}
         {rows.map((r) => {
           const item = describe(menu, r);
           return (
-            <div className="rk-row" key={r.dishId + ":" + (r.modifier ?? "")}>
-              <span>
-                {item.name}
+            <div className="rk-basket-line" key={r.dishId + ":" + (r.modifier ?? "")}>
+              <span className="rk-basket-name">
+                <strong>{item.name}</strong>
+                <small>{formatRs(item.price * r.quantity)}</small>
                 {r.modifier && <small>{r.modifier}</small>}
               </span>
               <div className="rk-step">
@@ -118,9 +137,14 @@ export function Cart({ menu, rows, onChange }: { menu: Dish[]; rows: Row[]; onCh
             </div>
           );
         })}
-        <div className="rk-total">
-          {ui("Total")} <b>{formatRs(rows.reduce((s, r) => s + describe(menu, r).price * r.quantity, 0))}</b>
-        </div>
+        {children}
+        {mobile ? createPortal(<div className="rk-mobile-checkout rk-editor-surface" style={{bottom:mobileBottom!}} aria-label={ui("Order total","Order ka total")}>
+          <div className="rk-mobile-total" aria-live="polite"><span>{ui("Total")}</span><b>{amount}</b></div>
+          <div className="rk-order-actions">{actions}</div>
+        </div>,document.body) : <>
+          <div className="rk-total">{ui("Total")} <b aria-live="polite">{amount}</b></div>
+          {actions&&<div className="rk-order-actions">{actions}</div>}
+        </>}
       </section>
     </div>
   );

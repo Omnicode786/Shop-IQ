@@ -103,7 +103,7 @@ function Pickup({ code, table }: { code: string; table: string }) {
   }
   return (
     <main className="rk">
-      <header className="rk-head">
+      <header className="rk-head rk-pickup-head">
         <span className="rk-mark">
           <ShoppingBag />
         </span>
@@ -121,8 +121,8 @@ function Pickup({ code, table }: { code: string; table: string }) {
         </p>
       )}
       {saved ? (
-        <div className="rk-panel surface-card">
-          <CheckCircle />
+        <div className="rk-panel surface-card rk-received">
+          <CheckCircle size={38} aria-hidden="true"/>
           <h2>{ui("Request #")}{saved.reference}</h2>
           <p>
             {saved.state === "DECLINED"
@@ -133,31 +133,23 @@ function Pickup({ code, table }: { code: string; table: string }) {
                   : ui("Ask the counter to confirm your pickup.")
                 : ui("Your request has been processed.")}
           </p>
-          <p>{formatRs(saved.totalPaisa)} {ui("· Pay the restaurant in person")}</p>
+          <b>{formatRs(saved.totalPaisa)}</b><p>{ui("Pay the restaurant in person","Payment restaurant par karein")}</p>
         </div>
       ) : menu ? (
         <div className="rk-panel surface-card">
-          <p className="rk-note">
+          <p className="rk-note rk-pickup-note">
             {table
               ? ui("Ordering for table ") + table + ui(". Staff will confirm your table before preparation.")
               : ui("Choose your dishes. The restaurant confirms pickup at the counter.")}{" "}
             {ui("No payment is taken here.")}</p>
           <fieldset disabled={busy || !!attempt}>
-            <Cart rows={cart} onChange={setCart} menu={menu} />
+            <Cart rows={cart} onChange={setCart} menu={menu} actions={!attempt ? <button type="button" className="rk-main" disabled={busy || !cart.length} onClick={send}>{busy?ui("Sending…"):table?word("Request table order"):word("Request pickup")}</button>:undefined}/>
           </fieldset>
           {attempt && !busy && (
             <p className="rk-note">
               {ui("An order might already have arrived. Retry the same request to avoid ordering twice.")}</p>
           )}
-          <button className="rk-main" disabled={busy || !cart.length} onClick={send}>
-            {busy
-              ? ui("Sending…")
-              : attempt
-                ? word("Check my request")
-                : table
-                  ? word("Request table order")
-                  : word("Request pickup")}
-          </button>
+          {attempt && <div className="rk-order-actions"><button className="rk-main" disabled={busy || !cart.length} onClick={send}>{busy?ui("Sending…"):word("Check my request")}</button></div>}
         </div>
       ) : !error ? (
         <p>{ui("Loading menu…")}</p>

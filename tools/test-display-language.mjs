@@ -22,28 +22,27 @@ const lang=async code=>await page.waitForFunction(code=>document.documentElement
 async function api(path,data){const result=await page.evaluate(async ({path,data})=>{const r=await fetch(path,{credentials:"same-origin",cache:"no-store",...(data?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{})});return {status:r.status,value:await r.json()};},{path,data});assert.ok(result.status>=200&&result.status<300,path+" HTTP "+result.status+": "+String(result.value.error??""));return result.value;}
 async function fixtureLogin(name){await api("/api/auth/login",{email:name+"@demo.invalid",password:process.env.SHOPIQ_DEMO_PASSWORD});}
 try{
- await go("/");await page.getByRole("button",{name:/Switch to Roman Urdu/}).click();await lang("ur-Latn");await see("Aap ka karobar kya hai?");await see("Godown aur thok");
+ await go("/");await page.getByRole("button",{name:/Switch to Roman Urdu/}).click();await lang("ur-Latn");await see("Aap ka business kya hai?");await see("Godown aur wholesale");
  for(const path of ["/","/login","/signup"]){const html=await(await ctx.request.get(path)).text();assert.match(html,/<html[^>]*lang="ur-Latn"/);}
- await go("/signup");await see("Apna khata banayein");await page.getByLabel("Karobar ka naam").fill("Roman locale test");
- await go("/login");await see("Khush aamdeed");await page.getByLabel("Email",{exact:true}).fill("missing@demo.invalid");await page.getByLabel("Password",{exact:true}).fill("not-the-password");await page.getByRole("button",{name:"Sign in karein",exact:true}).click();await see("Email ya password sahi nahin.");
+ await go("/signup");await see("Apna account banayein");await page.getByLabel("Business ka naam").fill("Roman locale test");
+ await go("/login");await see("Welcome back");await page.getByLabel("Email",{exact:true}).fill("missing@demo.invalid");await page.getByLabel("Password",{exact:true}).fill("not-the-password");await page.getByRole("button",{name:"Sign in karein",exact:true}).click();await see("Email ya password theek nahi.");
  await page.getByLabel("Email",{exact:true}).fill("restaurant@demo.invalid");await page.getByLabel("Password",{exact:true}).fill(process.env.SHOPIQ_DEMO_PASSWORD);await page.getByRole("button",{name:"Sign in karein",exact:true}).click();await page.waitForURL("**/admin/dashboard");await lang("ur-Latn");
- await go("/admin/setup");await see("Aap ka karobar kis qisam ka hai?");await page.getByText("Doosray karobar",{exact:true}).click();await see("Kapron ki dukaan");
- await go("/admin/restaurant?view=menu");await see("Restaurant ka counter");await page.getByText("Khana shamil karein",{exact:true}).click();await page.getByLabel("Khanay ka naam").waitFor();await page.getByText("Har plate ka samaan",{exact:true}).click();await page.getByText("Samaan chunein",{exact:true}).first().waitFor({state:"attached"});await see("Doodh patti");
+ await go("/admin/restaurant?view=menu");await see("Restaurant ka counter");await page.getByText("Khana add karein",{exact:true}).click();await page.getByLabel("Khanay ka naam").waitFor();await page.getByText("Har plate ke ingredients",{exact:true}).click();await page.getByText("Ingredient chunein",{exact:true}).first().waitFor({state:"attached"});await see("Doodh patti");
  // Exercise the customer-facing menu language with the locally seeded restaurant, not a merchant.
  await api("/api/restaurant",{action:"direct",open:true});
- const info=await api("/api/restaurant");await go("/order/"+info.profile.publicCode+"?table=QA4");await page.getByText(/Yahan koi raqam nahin li jati/).waitFor();await see("Doodh patti");
+ const info=await api("/api/restaurant");await go("/order/"+info.profile.publicCode+"?table=QA4");await page.getByText(/Payment yahan nahi hogi/).waitFor();await see("Doodh patti");
  const langs=page.getByRole("button",{name:"Zaban badlein"});await langs.click();await lang("en");await page.getByText(/No payment is taken here/).waitFor();await page.getByRole("button",{name:"Change display language"}).click();await lang("ur-Latn");
- await go("/admin/restaurant?view=kitchen");await see("Har 10 second baad taaza hota hai");
- await go("/admin/growth");await see("Gahakon ko wapas bulayein");await page.getByText("Offer banayein",{exact:true}).click();await page.getByLabel("Offer ki tafseel").waitFor();
+ await go("/admin/restaurant?view=kitchen");await see("Har 10 second baad update hota hai");
+ await go("/admin/growth");await see("Customers ko wapas bulayein");await page.getByText("Offer banayein",{exact:true}).click();await page.getByLabel("Offer ki details").waitFor();
  await go("/admin/shifts");await page.getByRole("button",{name:"Agla hafta"}).waitFor();await see("Team ki shifts");
- await fixtureLogin("warehouse");await go("/admin/warehouse");await see("Godown ka counter");await page.getByText("Maal rakhne ki jagah banayein",{exact:true}).click();await page.getByLabel("Jagah ka naam").waitFor();
- await fixtureLogin("kiryana");await go("/admin/restock");await see("Kya khareedein");await see("Atta bag 5 kg");
+ await fixtureLogin("warehouse");await go("/admin/warehouse");await see("Godown ka counter");await page.getByText("Maal rakhne ki jagah add karein",{exact:true}).click();await page.getByLabel("Jagah ka naam").waitFor();
+ await fixtureLogin("kiryana");await go("/admin/restock");await see("Kya mangwana hai");await see("Atta bag 5 kg");
  // Never consume stock needed by other suites: create one uniquely named local-only sample.
  const name="Chai QA "+randomUUID().slice(0,8);await api("/api/products",{name,sku:"L10N-"+randomUUID(),unit:"cup",costPrice:25,salePrice:50,taxRate:0,discountRate:0,stockQty:1,reorderLevel:0});
  const desk=await api("/api/counter?q="+encodeURIComponent(name));assert.ok(Array.isArray(desk.products),"Counter must return products");const product=desk.products.find(p=>p.name===name);assert.ok(product,"New fixture not found");
  const {receipt}=await api("/api/counter",{requestId:randomUUID(),lines:[{productId:product.id,quantity:1,expectedPaisa:5000}]});
- await go("/print/invoice/"+receipt.id);await see("Farokht ki raseed");await see("Print ka namoona");await see(product.name);assert.ok((await page.locator(".iqp-sheet").innerText()).includes("PKR"));
- await go("/admin/counter");await see("Bill banayein");await page.getByRole("button",{name:/Zaban: Roman Urdu/}).click();await lang("en");await see("Quick counter");await page.reload();await lang("en");await see("Quick counter");
+ await go("/print/invoice/"+receipt.id);await see("Sale ki receipt");await see("Print preview");await see(product.name);assert.ok((await page.locator(".iqp-sheet").innerText()).includes("PKR"));
+ await go("/admin/counter");await see("Naya bill");await page.getByRole("button",{name:/Zaban: Roman Urdu/}).click();await lang("en");await see("Quick counter");await page.reload();await lang("en");await see("Quick counter");
  // A second visit through the warmed protected route must not stick on sign-in.
  await page.evaluate(async()=>{await fetch("/api/auth/logout",{method:"POST",redirect:"manual"});});
  await go("/admin/dashboard");await page.getByLabel("Email",{exact:true}).fill("kiryana@demo.invalid");await page.getByLabel("Password",{exact:true}).fill(process.env.SHOPIQ_DEMO_PASSWORD);
