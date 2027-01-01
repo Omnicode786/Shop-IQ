@@ -34,14 +34,30 @@ try{
  console.log("Signup saved and setup shown");await shot("01-business-setup");await width();
  assert.equal(await page.getByRole("button",{name:"Open my workspace"}).isDisabled(),true);
  await page.getByText("Restaurant or café",{exact:true}).last().click();await page.getByRole("button",{name:"Open my workspace"}).click();
+ await page.getByRole("dialog").getByRole("button",{name:"Continue",exact:true}).click();
  await page.waitForURL("**/admin/dashboard");await text("Take an order");await text("Open kitchen tickets");console.log("Restaurant selected");await shot("02-restaurant-home");
  await page.getByRole("main").getByRole("link",{name:/Kitchen tickets/}).click();await page.waitForURL("**/admin/restaurant?view=kitchen");
  await go("/admin/dashboard");
  await page.setViewportSize({width:375,height:780});await width();await shot("03-mobile-home");
  await page.getByRole("button",{name:"More",exact:true}).click();await page.getByRole("region",{name:"All workspace tools"}).waitFor();console.log("Mobile More opened");
- await page.getByRole("region",{name:"All workspace tools"}).getByRole("link",{name:"Business type"}).click();await page.waitForURL("**/admin/setup");
+ assert.equal(await page.getByRole("region",{name:"All workspace tools"}).getByRole("link",{name:"Business type"}).count(),0);
+ await page.keyboard.press("Escape");
+ await go("/admin/setup");await page.waitForURL("**/admin/dashboard");await text("Take an order");
+ console.log("Existing restaurant cannot reopen business setup");
+ // Retail is deliberately a separate signup, never a switch of this restaurant.
+ await page.getByRole("button",{name:"Sign out"}).click();await page.waitForURL("**/login");
+ await go("/signup");
+ await page.getByRole("textbox",{name:"Business name"}).fill("Cedar Test Kiryana");
+ await page.getByRole("textbox",{name:"Your name"}).fill("Zara QA");
+ await page.getByRole("textbox",{name:"Email"}).fill(session+"-kiryana@demo.invalid");
+ await page.getByLabel(/Password \(at least/).fill(fixturePass);
+ const secondSignup=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/auth/signup" && r.request().method()==="POST",{timeout:85000});
+ await page.getByRole("button",{name:"Create workspace"}).click({noWaitAfter:true});
+ assert.ok((await secondSignup).ok(),"Separate Kiryana signup");
+ await page.waitForURL("**/admin/setup");
  await page.locator('input[value="KIRYANA"]:enabled').waitFor({state:"attached"});await page.getByText("Kiryana store",{exact:true}).click();await page.getByRole("button",{name:"Open my workspace"}).click();
- await page.waitForURL("**/admin/dashboard");await text("Make a sale");await text("Payments");console.log("Switched shop to Kiryana");
+ await page.getByRole("dialog").getByRole("button",{name:"Continue",exact:true}).click();
+ await page.waitForURL("**/admin/dashboard");await text("Make a sale");await text("Payments");console.log("Separate Kiryana workspace selected");
  await page.getByRole("button",{name:/Display language: English/}).click();await text("Bill banayein");
  await page.reload({waitUntil:"domcontentloaded"});await text("Bill banayein");await width();await shot("04-mobile-kiryana-urdu");
  await page.getByRole("button",{name:/Zaban: Roman Urdu/}).click();
@@ -62,6 +78,6 @@ try{
  await page.getByRole("button",{name:"More",exact:true}).click();const dialog=page.getByRole("region",{name:"All workspace tools"});await dialog.waitFor();assert.equal(await dialog.getByText("Business type",{exact:true}).count(),0);assert.equal(await dialog.getByText("Dispatch stock",{exact:true}).count(),0);
  await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});await width();
  assert.deepEqual(pageErrors,[]);
- console.log("PASS actual signup, owner selection, kitchen navigation, mobile More, mode switch, persistent Roman Urdu, minimal stock creation, inherited staff controls, zero page errors and layout widths");
+ console.log("PASS actual signup, owner selection, kitchen navigation, mobile More, locked restaurant setup, separate Kiryana selection, persistent Roman Urdu, minimal stock creation, inherited staff controls, zero page errors and layout widths");
 }catch(e){console.error("At",new URL(page.url()).pathname,"Page errors:",pageErrors.join(";").slice(0,250));throw e;}finally{await browser.close();}
 
